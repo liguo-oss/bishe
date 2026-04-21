@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>首页 - 校园失物招领</title>
+  <style>
+    body { margin: 0; font-family: 'Microsoft YaHei', sans-serif; background: #f2f4f7; display: flex; justify-content: center; }
+    .container { width: 1200px; display: flex; padding-top: 20px; gap: 15px; }
+
+    /* 左侧导航 */
+    .sidebar { width: 200px; background: white; border-radius: 4px; padding: 10px 0; box-shadow: 0 1px 3px rgba(0,0,0,0.1); height: fit-content; }
+    .nav-item { padding: 12px 20px; display: block; color: #333; text-decoration: none; transition: all 0.2s; border-right: 3px solid transparent; }
+    .nav-item:hover { background: #f5f5f5; color: #2196f3; }
+    .nav-item.active { background: #e3f2fd; color: #2196f3; font-weight: bold; border-right-color: #2196f3; }
+
+    /* 中间主要内容区 */
+    .main-content { flex: 1; display: flex; flex-direction: column; gap: 15px; }
+
+    /* 通用卡片样式 */
+    .card-box { background: white; border-radius: 4px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+    .section-title { font-size: 16px; font-weight: bold; margin: 0; display: flex; align-items: center; gap: 8px; }
+    .more-link { font-size: 12px; color: #666; text-decoration: none; transition: color 0.2s; }
+    .more-link:hover { color: #2196f3; }
+
+    /* 公告栏特殊样式 */
+    .notice-box { border-left: 4px solid #f39c12; }
+    .notice-content { font-size: 14px; color: #666; line-height: 1.6; min-height: 20px; }
+    .notice-empty { color: #999; font-style: italic; }
+
+    /* 双列布局容器 */
+    .dual-columns { display: flex; gap: 15px; }
+    .col-half { flex: 1; display: flex; flex-direction: column; gap: 15px; }
+
+    /* 主题色 */
+    .found-theme .section-title { color: #2196f3; border-left: 4px solid #2196f3; padding-left: 8px; }
+    .lost-theme .section-title { color: #ff9800; border-left: 4px solid #ff9800; padding-left: 8px; }
+    .old-info-theme .section-title { color: #78909c; border-left: 4px solid #78909c; padding-left: 8px; font-size: 14px; }
+
+    /* --- 【核心修改】列表容器样式 --- */
+    .scroll-list-container {
+      /* 计算逻辑：每个 item 约 90-95px (padding 20 + img 60 + gap 10 + border)
+         3 个 item ≈ 285px。设置 290px 保证刚好显示 3 个完整的，第 4 个露出一半提示可滑动 */
+      height: 290px;
+      max-height: 290px; /* 强制限制最大高度 */
+      overflow-y: auto;  /* 超出部分显示垂直滚动条 */
+      overflow-x: hidden;
+      padding-right: 5px; /* 给滚动条留点边距，防止内容贴太紧 */
+      box-sizing: border-box; /* 确保 padding 不增加总高度 */
+    }
+
+    /* 自定义滚动条样式 (Webkit) */
+    .scroll-list-container::-webkit-scrollbar { width: 6px; }
+    .scroll-list-container::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 3px; }
+    .scroll-list-container::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+    .scroll-list-container::-webkit-scrollbar-thumb:hover { background: #aaa; }
+
+    .mini-list { display: flex; flex-direction: column; gap: 10px; }
+    .mini-item { display: flex; gap: 10px; padding: 10px; border: 1px solid #eee; border-radius: 6px; background: #fafafa; text-decoration: none; color: inherit; transition: all 0.2s; }
+    .mini-item:hover { transform: translateX(5px); box-shadow: 0 2px 8px rgba(0,0,0,0.05); }
+
+    .found-theme .mini-item:hover { background: #f0f7ff; border-color: #b3d7ff; }
+    .lost-theme .mini-item:hover { background: #fff3e0; border-color: #ffe0b2; }
+    .old-info-theme .mini-item:hover { background: #f5f5f5; border-color: #ddd; }
+
+    .mini-img { width: 60px; height: 60px; border-radius: 4px; background: #ddd; flex-shrink: 0; overflow: hidden; }
+    .mini-img img { width: 100%; height: 100%; object-fit: cover; }
+    .mini-info { flex: 1; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+    .mini-title { font-size: 14px; font-weight: bold; margin: 0 0 4px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #333; }
+    .mini-meta { font-size: 11px; color: #999; display: flex; justify-content: space-between; }
+    .status-tag { font-size: 10px; padding: 1px 4px; border-radius: 3px; }
+    .tag-found { background: #e3f2fd; color: #2196f3; }
+    .tag-lost { background: #fff3e0; color: #ff9800; }
+    .tag-old { background: #eceff1; color: #546e7a; }
+
+    /* 右侧用户卡片 */
+    .user-card { width: 250px; background: white; border-radius: 4px; padding: 20px; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.1); height: fit-content; }
+    .avatar { width: 70px; height: 70px; border-radius: 50%; border: 2px solid #eee; margin-bottom: 10px; object-fit: cover; }
+    .btn-go { background: #2196f3; color: white; border: none; padding: 6px 15px; border-radius: 15px; cursor: pointer; width: 100%; margin-top: 10px; transition: background 0.2s; }
+    .btn-go:hover { background: #1976d2; }
+
+    /* --- 新增：首页公告列表样式 --- */
+    .notice-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 240px; /* 限制高度，超出滚动 */
+      overflow-y: auto;
+      padding-right: 5px;
+    }
+    .notice-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      background: #fff;
+      border: 1px solid #f0f0f0;
+      border-radius: 6px;
+      text-decoration: none;
+      color: #333;
+      transition: all 0.2s;
+      position: relative;
+    }
+    .notice-item:hover {
+      background: #fff8e1; /* 悬停变浅黄色 */
+      border-color: #ffe0b2;
+      transform: translateX(5px);
+    }
+    /* 置顶公告特殊标记 */
+    .notice-item.pinned {
+      background: #fff3e0;
+      border-left: 3px solid #f39c12;
+    }
+    .notice-pin-badge {
+      font-size: 10px;
+      background: #f39c12;
+      color: white;
+      padding: 2px 4px;
+      border-radius: 3px;
+      margin-right: 5px;
+      flex-shrink: 0;
+    }
+    .notice-item-title {
+      font-size: 14px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+    }
+    .notice-item-date {
+      font-size: 12px;
+      color: #999;
+      flex-shrink: 0;
+    }
+    /* 自定义滚动条 */
+    .notice-list::-webkit-scrollbar { width: 4px; }
+    .notice-list::-webkit-scrollbar-track { background: #f1f1f1; }
+    .notice-list::-webkit-scrollbar-thumb { background: #ddd; border-radius: 2px; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- 1. 左侧导航 -->
+  <div class="sidebar">
+    <a href="/user/index.html" class="nav-item">🏠 首页</a>
+    <a href="/user/lost-hall.html" class="nav-item">🎒 失物大厅</a>
+    <a href="/user/found-hall.html" class="nav-item">🔍 招领大厅</a>
+    <a href="/user/profile.html" class="nav-item">👤 个人中心</a>
+  </div>
+
+  <!-- 2. 中间内容 -->
+  <div class="main-content">
+
+    <!-- 2.1 最新公告 -->
+    <div class="card-box notice-box">
+      <div class="section-header">
+        <h3 class="section-title" style="border:none; padding:0; color:#333;">📢 最新公告</h3>
+        <a href="/user/notice-hall.html" class="more-link">查看全部 ></a>
+      </div>
+      <!-- 公告列表容器 -->
+      <div class="notice-list" id="homeNoticeList">
+        <div style="padding:15px;text-align:center;color:#999;font-size:13px;">加载中...</div>
+      </div>
+    </div>
+
+    <!-- 2.2 双列布局 -->
+    <div class="dual-columns">
+
+      <!-- 左列：招领相关 -->
+      <div class="col-half">
+        <!-- 招领：7天内 -->
+        <div class="card-box found-theme">
+          <div class="section-header">
+            <h3 class="section-title">🔍 七日新鲜招领</h3>
+            <a href="/user/found-hall.html" class="more-link">查看全部 ></a>
+          </div>
+          <!-- 移除了内联 style，统一使用 CSS 类控制高度 -->
+          <div class="scroll-list-container">
+            <div id="homeFoundListRecent" class="mini-list">
+              <div style="padding:20px;text-align:center;color:#999;">加载中...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 招领：7天外 -->
+        <div class="card-box old-info-theme">
+          <div class="section-header">
+            <h3 class="section-title">⏳ 往期遗留招领 (7天前)</h3>
+          </div>
+          <!-- 移除了内联 style="max-height: 240px;"，统一高度 -->
+          <div class="scroll-list-container">
+            <div id="homeFoundListOld" class="mini-list">
+              <div style="padding:15px;text-align:center;color:#999;font-size:13px;">暂无往期信息</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右列：失物相关 -->
+      <div class="col-half">
+        <!-- 失物：7天内 -->
+        <div class="card-box lost-theme">
+          <div class="section-header">
+            <h3 class="section-title">🎒 七日紧急寻物</h3>
+            <a href="/user/lost-hall.html" class="more-link">查看全部 ></a>
+          </div>
+          <div class="scroll-list-container">
+            <div id="homeLostListRecent" class="mini-list">
+              <div style="padding:20px;text-align:center;color:#999;">加载中...</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 失物：7天外 -->
+        <div class="card-box old-info-theme">
+          <div class="section-header">
+            <h3 class="section-title">⏳ 往期遗留寻物 (7天前)</h3>
+          </div>
+          <!-- 移除了内联 style="max-height: 240px;"，统一高度 -->
+          <div class="scroll-list-container">
+            <div id="homeLostListOld" class="mini-list">
+              <div style="padding:15px;text-align:center;color:#999;font-size:13px;">暂无往期信息</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 3. 右侧用户卡片 -->
+  <div class="user-card">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:10px;">
+      <img src="" class="avatar" id="home-avatar" style="width:50px; height:50px; margin:0;">
+
+      <!-- 消息图标组 -->
+      <div style="display:flex; gap:8px;">
+        <!-- 收件箱 -->
+        <div style="position:relative; cursor:pointer;" onclick="location.href='/user/inbox.html'" title="收件箱">
+          <span style="font-size:24px;">📥</span>
+          <!-- 小红点 -->
+          <span id="unread-badge" style="display:none; position:absolute; top:-5px; right:-5px; background:#ff4d4f; color:white; font-size:10px; padding:2px 5px; border-radius:10px; border:1px solid white;">0</span>
+        </div>
+        <!-- 发件箱 -->
+        <div style="cursor:pointer;" onclick="location.href='/user/sentbox.html'" title="发件箱">
+          <span style="font-size:24px;">📤</span>
+        </div>
+      </div>
+    </div>
+
+    <div style="font-weight:bold;margin-bottom:5px; color:#333;" id="home-name">加载中...</div>
+    <div style="font-size:12px; color:#999; margin-bottom:15px;">欢迎回来</div>
+    <button class="btn-go" onclick="location.href='/user/profile.html'">个人主页</button>
+  </div>
+</div>
+
+<script>
+  // 防止 XSS 攻击的工具函数 (必须加在这里)
+  function escapeHtml(text) {
+    if (!text) return '';
+    return text
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+  }
+  // 工具函数：计算天数差
+  function getDaysDiff(dateStr) {
+    if (!dateStr) return 999;
+    const now = new Date();
+    const target = new Date(dateStr);
+    const diffTime = Math.abs(now - target);
+    return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  }
+
+  window.onload = async function() {
+    updateNavHighlight();
+    await loadUser();
+    await loadUnreadCount();
+    await Promise.all([
+      loadHomeFoundList(),
+      loadHomeLostList(),
+      loadHomeNotices()
+    ]);
+  };
+
+  function updateNavHighlight() {
+    const path = window.location.pathname;
+    document.querySelectorAll('.nav-item').forEach(item => {
+      item.classList.remove('active');
+      if (item.getAttribute('href') === path) item.classList.add('active');
+    });
+  }
+
+  async function loadUser() {
+    try {
+      const res = await fetch('/api/user/info');
+      const r = await res.json();
+      if(r.code === 200) {
+        document.getElementById('home-name').innerText = r.data.nickname || '同学';
+        document.getElementById('home-avatar').src = r.data.avatar || 'https://via.placeholder.com/70';
+      } else {
+        document.getElementById('home-name').innerText = '游客';
+        document.getElementById('home-avatar').src = 'https://via.placeholder.com/70';
+      }
+    } catch(e) { console.error(e); }
+  }
+
+  // --- 核心渲染逻辑 ---
+
+  // 渲染列表通用函数
+  function renderList(containerId, data, type, isOld = false) {
+    const container = document.getElementById(containerId);
+    container.innerHTML = '';
+
+    if(!data || data.length === 0) {
+      container.innerHTML = `<div style="padding:15px;text-align:center;color:#999;font-size:13px;">暂无${isOld ? '过期' : ''}${type === 'found' ? '招领' : '失物'}信息</div>`;
+      return;
+    }
+
+    data.forEach(item => {
+      const img = item.imageUrls && item.imageUrls.length > 0 ? item.imageUrls[0] : null;
+      const time = item.publishTime ? new Date(item.publishTime).toLocaleDateString() : '';
+
+      let detailUrl = '';
+      if (item.type === 1) {
+        detailUrl = `/user/lost-detail.html?id=${item.infoId}`;
+      } else {
+        detailUrl = `/user/found-detail.html?id=${item.infoId}`;
+      }
+
+      let tagClass = isOld ? 'tag-old' : (type === 'found' ? 'tag-found' : 'tag-lost');
+      let tagText = isOld ? '早期' : (type === 'found' ? '招领' : '寻物');
+
+      const div = document.createElement('a');
+      div.className = 'mini-item';
+      div.href = detailUrl;
+
+      div.innerHTML = `
+        <div class="mini-img">${img ? `<img src="${img}">` : '<div style="width:100%;height:100%;background:#eee;display:flex;align-items:center;justify-content:center;font-size:10px;color:#ccc;">无图</div>'}</div>
+        <div class="mini-info">
+          <div class="mini-title">${item.itemName}</div>
+          <div class="mini-meta">
+            <span>🕒 ${time}</span>
+            <span class="status-tag ${tagClass}">${tagText}</span>
+          </div>
+        </div>
+      `;
+      container.appendChild(div);
+    });
+  }
+
+  // 处理数据并分发到“近期”和“往期”两个列表
+  function processAndRender(data, type) {
+    const now = new Date();
+    const recentList = [];
+    const oldList = [];
+    const weekList = [];
+
+    if (!data) return;
+
+    data.forEach(item => {
+      const days = getDaysDiff(item.publishTime);
+      if (days <= 7) {
+        recentList.push(item);
+      } else {
+        oldList.push(item);
+        if (days >= 7 && days <= 15) {
+          weekList.push(item);
+        }
+      }
+    });
+
+    recentList.sort((a, b) => new Date(b.publishTime) - new Date(a.publishTime));
+
+    let finalOldList = [];
+    if (weekList.length > 0) {
+      finalOldList = weekList.sort((a, b) => new Date(b.publishTime) - new Date(a.publishTime));
+    } else {
+      finalOldList = oldList.sort((a, b) => new Date(a.publishTime) - new Date(b.publishTime));
+    }
+
+    // 渲染：这里不需要限制 slice，因为 CSS 已经限制了显示高度，数据可以全给，滚动条会自动出现
+    // 但为了性能，如果数据特别多（比如几百条），还是建议限制一下，比如 slice(0, 50)
+    renderList(`home${type === 'found' ? 'Found' : 'Lost'}ListRecent`, recentList, type, false);
+    renderList(`home${type === 'found' ? 'Found' : 'Lost'}ListOld`, finalOldList, type, true);
+  }
+
+  async function loadHomeFoundList() {
+    try {
+      const res = await fetch('/api/lostfound/list');
+      const r = await res.json();
+      if(r.code === 200) {
+        processAndRender(r.data, 'found');
+      } else {
+        document.getElementById('homeFoundListRecent').innerHTML = '<div style="color:red;text-align:center;font-size:12px;">加载失败</div>';
+      }
+    } catch(e) {
+      console.error(e);
+      document.getElementById('homeFoundListRecent').innerHTML = '<div style="color:red;text-align:center;font-size:12px;">网络错误</div>';
+    }
+  }
+
+  async function loadHomeLostList() {
+    try {
+      const res = await fetch('/api/lostfound/lost-list');
+      const r = await res.json();
+      if(r.code === 200) {
+        processAndRender(r.data, 'lost');
+      } else {
+        document.getElementById('homeLostListRecent').innerHTML = '<div style="color:red;text-align:center;font-size:12px;">加载失败</div>';
+      }
+    } catch(e) {
+      console.error(e);
+      document.getElementById('homeLostListRecent').innerHTML = '<div style="color:red;text-align:center;font-size:12px;">网络错误</div>';
+    }
+  }
+
+  // --- 加载首页公告 ---
+  async function loadHomeNotices() {
+    const container = document.getElementById('homeNoticeList');
+    try {
+      // 调用之前写的后台公告接口 (假设是公开的，或者您需要在后端放开权限)
+      const res = await fetch('/api/admin/notices/list');
+      const r = await res.json();
+
+      if (r.code === 200 && r.data && r.data.length > 0) {
+        container.innerHTML = '';
+        // 只取前 5 条显示，避免列表太长
+        const list = r.data.slice(0, 5);
+
+        list.forEach(item => {
+          const dateStr = item.publishTime ? item.publishTime.split('T')[0] : '';
+          const isPinned = item.isPinned === 1;
+
+          const a = document.createElement('a');
+          a.className = `notice-item ${isPinned ? 'pinned' : ''}`;
+          a.href = `/user/notice-detail.html?id=${item.noticeId}`; // 跳转到详情页
+
+          a.innerHTML = `
+            ${isPinned ? '<span class="notice-pin-badge">置顶</span>' : ''}
+            <span class="notice-item-title">${escapeHtml(item.title)}</span>
+            <span class="notice-item-date">${dateStr}</span>
+          `;
+          container.appendChild(a);
+        });
+      } else {
+        container.innerHTML = '<div style="padding:15px;text-align:center;color:#999;font-size:13px;">暂无最新公告</div>';
+      }
+    } catch (e) {
+      console.error(e);
+      container.innerHTML = '<div style="padding:15px;text-align:center;color:#999;font-size:13px;">加载失败</div>';
+    }
+  }
+
+  // 加载未读消息数
+  async function loadUnreadCount() {
+    try {
+      const res = await fetch('/api/message/unread-count');
+      const r = await res.json();
+      if(r.code === 200 && r.data > 0) {
+        const badge = document.getElementById('unread-badge');
+        badge.innerText = r.data > 99 ? '99+' : r.data;
+        badge.style.display = 'block';
+      }
+    } catch(e) { console.error("加载未读数失败", e); }
+  }
+</script>
+</body>
+</html>

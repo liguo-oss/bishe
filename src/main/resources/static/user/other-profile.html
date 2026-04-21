@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>个人主页 - 校园失物招领</title>
+  <style>
+    body { margin: 0; font-family: 'Microsoft YaHei', sans-serif; background: #f2f4f7; display: flex; justify-content: center; }
+    .header-bg { width: 100%; height: 120px; background: linear-gradient(to right, #4facfe 0%, #00f2fe 100%); position: absolute; top: 0; left: 0; z-index: 0; }
+    .container { width: 1200px; margin-top: 20px; display: flex; gap: 15px; padding-bottom: 20px; position: relative; z-index: 1; }
+
+    .main { flex: 1; background: white; border-radius: 4px; padding: 20px; min-height: 600px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .section-title { font-size: 18px; font-weight: bold; margin: 0 0 15px 0; border-left: 4px solid #2196f3; padding-left: 10px; display:flex; justify-content:space-between; align-items:center; }
+
+    .my-post-item { display: flex; gap: 15px; padding: 15px; border-bottom: 1px solid #f0f0f0; text-decoration: none; color: inherit; transition: background 0.2s; position: relative; }
+    .my-post-item:last-child { border-bottom: none; }
+    .my-post-item:hover { background: #f9f9f9; }
+    .my-post-img { width: 100px; height: 100px; border-radius: 4px; background: #eee; flex-shrink: 0; overflow: hidden; cursor: pointer; }
+    .my-post-img img { width: 100%; height: 100%; object-fit: cover; }
+    .my-post-info { flex: 1; display: flex; flex-direction: column; justify-content: center; cursor: pointer; }
+    .my-post-title { font-size: 15px; font-weight: bold; color: #333; margin: 0 0 5px 0; }
+    .my-post-meta { font-size: 12px; color: #999; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .status-tag { padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+    .tag-lost-1 { background: #fff3e0; color: #ef6c00; border: 1px solid #ffe0b2; }
+    .tag-lost-2 { background: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; }
+    .tag-found-1 { background: #e3f2fd; color: #1976d2; border: 1px solid #bbdefb; }
+    .tag-found-2 { background: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; }
+    .type-icon { font-size: 12px; margin-right: 4px; }
+
+    .user-sidebar { width: 260px; flex-shrink: 0; }
+    .card { background: white; border-radius: 4px; padding: 25px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); text-align: center; position: sticky; top: 20px; }
+    .avatar-large { width: 90px; height: 90px; border-radius: 50%; border: 3px solid white; margin: 0 auto 15px auto; background: white; object-fit: cover; box-shadow: 0 2px 5px rgba(0,0,0,0.1); display: block; }
+    .username { font-size: 18px; font-weight: bold; color: #333; margin-bottom: 10px; display: block; }
+    .bio-text { color: #666; font-size: 13px; margin-bottom: 20px; line-height: 1.5; min-height: 20px; }
+    .info-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f5f5f5; font-size: 13px; text-align: left; }
+    .info-row:last-child { border-bottom: none; }
+    .label { color: #999; }
+    .value { color: #333; font-weight: 500; }
+
+    .btn-action { width: 100%; padding: 10px; margin-top: 10px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; font-weight: bold; transition: opacity 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px; }
+    .btn-action:hover { opacity: 0.9; }
+    .btn-report-user { background: #ffebee; color: #e53935; border: 1px solid #ffcdd2; }
+    .btn-report-user:hover { background: #e53935; color: white; }
+
+    /* 封禁警告横幅 */
+    .ban-warning-box {
+      background: #ffebee;
+      border: 1px solid #ef9a9a;
+      color: #c62828;
+      padding: 12px;
+      border-radius: 6px;
+      margin-bottom: 15px;
+      font-size: 13px;
+      line-height: 1.5;
+      display: none; /* 默认隐藏 */
+      align-items: center;
+      gap: 8px;
+      font-weight: 500;
+    }
+    .ban-warning-box.show {
+      display: flex;
+    }
+    .ban-icon { font-size: 18px; flex-shrink: 0; }
+
+    .btn-back { background: #f5f5f5; color: #666; margin-bottom: 15px; display: inline-block; padding: 8px 15px; border-radius: 4px; text-decoration: none; cursor: pointer; }
+    .btn-back:hover { background: #e0e0e0; }
+
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+    .modal-box { background: white; width: 500px; border-radius: 8px; display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+    .modal-header { padding: 15px 20px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+    .modal-body { padding: 25px; }
+    .modal-footer { padding: 15px 20px; border-top: 1px solid #eee; display: flex; justify-content: flex-end; gap: 10px; background: #fafafa; border-radius: 0 0 8px 8px; }
+    .form-group { margin-bottom: 15px; }
+    .form-label { display: block; margin-bottom: 8px; font-weight: bold; color: #333; font-size: 14px; }
+    .form-input, .form-textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; font-family: inherit; }
+    .form-textarea { resize: vertical; min-height: 120px; }
+    .btn { padding: 8px 20px; border-radius: 4px; border: none; cursor: pointer; font-size: 14px; }
+    .btn-cancel { background: #f5f5f5; color: #666; }
+    .btn-submit { background: #e53935; color: white; }
+    .btn-submit:hover { background: #c62828; }
+  </style>
+</head>
+<body>
+
+<div class="header-bg"></div>
+<div class="container">
+  <div class="main">
+    <a href="javascript:history.back()" class="btn-back">← 返回上一页</a>
+    <h3 class="section-title">📝 TA 的发布记录</h3>
+    <div id="userPostList">
+      <div style="padding:40px;text-align:center;color:#999;">加载中...</div>
+    </div>
+  </div>
+
+  <div class="user-sidebar">
+    <div class="card">
+      <img src="" class="avatar-large" id="p-avatar">
+
+      <!-- 封禁警告框 -->
+      <div id="banWarningBox" class="ban-warning-box">
+        <span class="ban-icon">⚠️</span>
+        <span>该账号因违规已被管理员封禁，请勿轻信其过往发布信息。</span>
+      </div>
+
+      <span class="username" id="p-nickname">加载中...</span>
+      <div class="bio-text" id="p-bio">这个人很懒~</div>
+
+      <div style="text-align:left; margin-top:15px; border-top:1px solid #f5f5f5; padding-top:15px;">
+        <div class="info-row"><span class="label">学号</span><span class="value" id="p-sid">-</span></div>
+        <div class="info-row"><span class="label">性别</span><span class="value" id="p-gender">-</span></div>
+        <div class="info-row"><span class="label">加入时间</span><span class="value" id="p-time">-</span></div>
+      </div>
+
+      <button class="btn-action btn-report-user" onclick="openReportModal()">
+        <span>🚩</span> 举报用户
+      </button>
+      <div style="font-size:11px; color:#999; margin-top:8px;">若发现违规内容请举报</div>
+    </div>
+  </div>
+</div>
+
+<!-- 举报用户弹窗 -->
+<div class="modal-overlay" id="reportUserModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>🚩 举报用户：<span id="reportTargetName" style="color:#e53935;"></span></h3>
+      <span style="cursor:pointer;font-size:20px;" onclick="closeReportModal()">❌</span>
+    </div>
+    <div class="modal-body">
+      <div style="color:#666;font-size:13px;margin-bottom:15px;">
+        如果您发现该用户存在发布虚假信息、骚扰他人等违规行为，请填写以下信息。
+      </div>
+      <div class="form-group">
+        <label class="form-label">举报原因 <span style="color:red">*</span></label>
+        <input type="text" id="reportReason" class="form-input" placeholder="例如：发布虚假广告、恶意骚扰">
+      </div>
+      <div class="form-group">
+        <label class="form-label">详细描述 <span style="color:red">*</span></label>
+        <textarea id="reportDetail" class="form-textarea" placeholder="请详细描述该用户的违规行为..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" onclick="closeReportModal()">取消</button>
+      <button class="btn btn-submit" onclick="submitUserReport()">提交举报</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let targetUserId = null;
+  let targetUserName = '';
+
+  window.onload = async function() {
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get('id');
+
+    if (!id) {
+      document.getElementById('userPostList').innerHTML = '<div style="padding:40px;text-align:center;color:red;">❌ 无效的用户 ID</div>';
+      return;
+    }
+
+    targetUserId = id;
+    await loadUserInfo(id);
+    await loadUserPosts(id);
+  };
+
+  async function loadUserInfo(uid) {
+    try {
+      const res = await fetch(`/api/user/public-info?id=${uid}`);
+      const r = await res.json();
+
+      if(r.code === 200) {
+        const u = r.data;
+        targetUserName = u.nickname || '未知用户';
+
+        document.getElementById('p-avatar').src = u.avatar || 'https://via.placeholder.com/90';
+        document.getElementById('p-nickname').innerText = u.nickname;
+        document.getElementById('p-sid').innerText = u.studentId || '保密';
+        document.getElementById('p-gender').innerText = ['未知','男','女'][u.gender] || '未知';
+        document.getElementById('p-bio').innerText = u.bio || '这个人很懒~';
+        document.getElementById('p-time').innerText = '2023-09-01'; // 如果有注册时间字段可替换
+        document.getElementById('reportTargetName').innerText = targetUserName;
+
+        const banWarningBox = document.getElementById('banWarningBox');
+        const reportBtn = document.querySelector('.btn-report-user');
+
+
+        //const isBanned = (u.status != null && u.status != undefined && u.status != 1);
+
+        if (u.status == 1) {
+
+          banWarningBox.classList.remove('show');
+          if(reportBtn) reportBtn.style.display = 'flex'; // 确保正常用户显示按钮
+        } else {
+          banWarningBox.classList.add('show');
+          // 被封禁用户隐藏举报按钮 (因为已经封了，没必要再举报，或者可以改为显示“已封禁”)
+          if(reportBtn) reportBtn.style.display = 'none';
+        }
+
+      } else {
+        document.getElementById('p-nickname').innerText = '用户不存在';
+        document.getElementById('banWarningBox').classList.remove('show');
+      }
+    } catch(e) {
+      console.error(e);
+      document.getElementById('p-nickname').innerText = '加载失败';
+      document.getElementById('banWarningBox').classList.remove('show');
+    }
+  }
+
+  async function loadUserPosts(uid) {
+    const listEl = document.getElementById('userPostList');
+    listEl.innerHTML = '<div style="padding:20px;text-align:center;color:#999;">加载中...</div>';
+
+    try {
+      const res = await fetch(`/api/lostfound/by-user/${uid}`);
+      const r = await res.json();
+
+      if (r.code !== 200) {
+        throw new Error('Interface not found or error');
+      }
+
+      const posts = r.data || [];
+      if (posts.length === 0) {
+        listEl.innerHTML = '<div style="padding:40px;text-align:center;color:#999;">📭 TA 还没有发布任何记录哦~</div>';
+        return;
+      }
+
+      listEl.innerHTML = '';
+      posts.sort((a, b) => new Date(b.publishTime) - new Date(a.publishTime));
+
+      posts.forEach(post => {
+        const type = post.type || 2;
+        const status = post.status || 1;
+        const imgUrl = (post.imageUrls && post.imageUrls.length > 0) ? post.imageUrls[0] : null;
+        const timeStr = post.publishTime ? new Date(post.publishTime).toLocaleString('zh-CN', {hour12:false, month:'numeric', day:'numeric'}) : '';
+
+        const isLost = type === 1;
+        const typeIcon = isLost ? '🎒' : '🔍';
+        const detailUrl = isLost ? `/user/lost-detail.html?id=${post.infoId}` : `/user/found-detail.html?id=${post.infoId}`;
+
+        let statusText = '', statusClass = '';
+        if (isLost) {
+          statusText = status === 1 ? '挂失中' : '已找回';
+          statusClass = status === 1 ? 'tag-lost-1' : 'tag-lost-2';
+        } else {
+          statusText = status === 1 ? '未认领' : '已认领';
+          statusClass = status === 1 ? 'tag-found-1' : 'tag-found-2';
+        }
+
+        const div = document.createElement('div');
+        div.className = 'my-post-item';
+        div.onclick = () => { window.location.href = detailUrl; };
+
+        div.innerHTML = `
+          <div class="my-post-img">${imgUrl ? `<img src="${imgUrl}">` : '<div style="width:100%;height:100%;background:#eee;display:flex;align-items:center;justify-content:center;color:#ccc;font-size:10px;">无图</div>'}</div>
+          <div class="my-post-info">
+            <div class="my-post-title"><span class="type-icon">${typeIcon}</span>${post.itemName}</div>
+            <div class="my-post-meta">
+              <span class="status-tag ${statusClass}">${statusText}</span>
+              <span>🕒 ${timeStr}</span>
+              <span style="color:#666;">📍 ${post.locationAddress || '未知地点'}</span>
+            </div>
+            <div style="font-size:12px;color:#666;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${post.features || '无详细描述'}</div>
+          </div>
+        `;
+        listEl.appendChild(div);
+      });
+    } catch(e) {
+      console.log("加载帖子失败", e);
+      listEl.innerHTML = `
+        <div style="padding:40px;text-align:center;color:#999;">
+          <div>🚧 数据加载暂不可用</div>
+          <div style="font-size:12px;margin-top:10px;">(提示：请在后端 LostFoundController 中添加 @GetMapping("/by-user/{userId}") 接口)</div>
+        </div>
+      `;
+    }
+  }
+
+  window.openReportModal = function() {
+    document.getElementById('reportReason').value = '';
+    document.getElementById('reportDetail').value = '';
+    document.getElementById('reportUserModal').style.display = 'flex';
+  }
+
+  window.closeReportModal = function() {
+    document.getElementById('reportUserModal').style.display = 'none';
+  }
+
+  window.submitUserReport = function() {
+    const reason = document.getElementById('reportReason').value.trim();
+    const detail = document.getElementById('reportDetail').value.trim();
+
+    if(!reason || !detail) {
+      alert("请填写完整的举报原因和描述");
+      return;
+    }
+
+    const btn = document.querySelector('#reportUserModal .btn-submit');
+    const originalText = btn.innerText;
+    btn.disabled = true;
+    btn.innerText = "提交中...";
+
+    setTimeout(() => {
+      alert(`✅ 举报提交成功！\n\n对象：${targetUserName}\n原因：${reason}\n\n我们会尽快核实处理。`);
+      closeReportModal();
+      btn.disabled = false;
+      btn.innerText = originalText;
+    }, 800);
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>用户登录 - 校园失物招领系统</title>
+    <style>
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background-color: #f0f2f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .login-box {
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            width: 380px; /* 稍微加宽一点，防止长提示换行太多 */
+            text-align: center;
+        }
+        h2 { color: #1890ff; margin-bottom: 30px; }
+        .input-group { margin-bottom: 20px; text-align: left; }
+        label { display: block; margin-bottom: 5px; color: #666; font-size: 14px; }
+        input {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #d9d9d9;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+        input:focus { border-color: #1890ff; outline: none; }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: #1890ff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+        button:hover { background-color: #40a9ff; }
+
+        /* 优化消息提示样式 */
+        .message {
+            margin-top: 15px;
+            font-size: 14px;
+            line-height: 1.5; /* 增加行高，方便阅读长文本 */
+            min-height: 20px;
+        }
+        .success { color: #52c41a; background: #f6ffed; border: 1px solid #b7eb8f; padding: 10px; border-radius: 4px; }
+        .error { color: #f5222d; background: #fff1f0; border: 1px solid #ffa39e; padding: 10px; border-radius: 4px; }
+
+        .link { margin-top: 20px; font-size: 13px; }
+        .link a { color: #1890ff; text-decoration: none; }
+        .link a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+<div class="login-box">
+    <h2>🔐 用户登录</h2>
+    <div class="input-group">
+        <label>学号 / 手机号</label>
+        <input type="text" id="account" placeholder="请输入学号或手机号">
+    </div>
+    <div class="input-group">
+        <label>密码</label>
+        <input type="password" id="password" placeholder="请输入密码">
+    </div>
+    <button onclick="doLogin()" id="loginBtn">登 录</button>
+
+    <div id="msg" class="message"></div>
+
+    <div class="link">
+        还没有账号？<a href="/user/register.html">去注册</a>
+    </div>
+</div>
+
+<script>
+    async function doLogin() {
+        const account = document.getElementById('account').value.trim();
+        const password = document.getElementById('password').value;
+        const msgDiv = document.getElementById('msg');
+        const btn = document.getElementById('loginBtn');
+
+        if (!account || !password) {
+            msgDiv.innerText = "❌ 账号和密码不能为空";
+            msgDiv.className = "message error";
+            return;
+        }
+
+        // 锁定按钮，防止重复点击
+        btn.disabled = true;
+        btn.innerText = "⏳ 登录中...";
+        btn.style.opacity = "0.7";
+        msgDiv.innerText = "";
+        msgDiv.className = "message";
+
+        try {
+            const response = await fetch('/api/user/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ account: account, password: password })
+            });
+
+            const result = await response.json();
+
+            if (result.code === 200) {
+                msgDiv.innerText = "✅ 登录成功！欢迎 " + (result.data.nickname || '同学');
+                msgDiv.className = "message success";
+
+                setTimeout(() => {
+                    window.location.href = "/user/index.html";
+                }, 1000);
+            } else {
+                // 显示后端返回的具体错误信息（包括封禁提示）
+                msgDiv.innerText = result.msg || "❌ 登录失败，请检查账号密码";
+                msgDiv.className = "message error";
+
+                // 恢复按钮
+                btn.disabled = false;
+                btn.innerText = "登 录";
+                btn.style.opacity = "1";
+            }
+        } catch (error) {
+            console.error(error);
+            msgDiv.innerText = "❌ 网络错误，请稍后重试";
+            msgDiv.className = "message error";
+
+            btn.disabled = false;
+            btn.innerText = "登 录";
+            btn.style.opacity = "1";
+        }
+    }
+
+    // 支持回车键登录
+    document.addEventListener('keypress', function (e) {
+        if (e.key === 'Enter') {
+            doLogin();
+        }
+    });
+</script>
+
+</body>
+</html>

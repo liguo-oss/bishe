@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>消息详情 - 校园失物招领</title>
+  <style>
+    /* 样式保持不变，只增加一个区分发送/接收的标签样式 */
+    body { margin: 0; font-family: 'Microsoft YaHei', sans-serif; background: #f2f4f7; display: flex; justify-content: center; }
+    .container { width: 1000px; padding-top: 20px; display: flex; flex-direction: column; gap: 20px; }
+    .card { background: white; border-radius: 8px; padding: 25px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .back-btn { display: inline-block; margin-bottom: 15px; color: #666; text-decoration: none; cursor: pointer; }
+    .back-btn:hover { color: #2196f3; }
+
+    .msg-header { display: flex; align-items: center; gap: 15px; border-bottom: 1px solid #eee; padding-bottom: 20px; margin-bottom: 20px; }
+    .sender-avatar { width: 60px; height: 60px; border-radius: 50%; object-fit: cover; background: #eee; }
+    .sender-info h2 { margin: 0 0 5px 0; font-size: 18px; color: #333; }
+    .sender-meta { font-size: 13px; color: #666; }
+    .send-time { color: #999; font-size: 12px; margin-top: 5px; }
+
+    /* 方向标签 */
+    .direction-tag { font-size: 12px; padding: 2px 8px; border-radius: 4px; margin-left: 10px; vertical-align: middle; }
+    .tag-in { background: #e3f2fd; color: #2196f3; }
+    .tag-out { background: #fff3e0; color: #ff9800; }
+
+    .msg-body { font-size: 15px; line-height: 1.8; color: #333; white-space: pre-wrap; min-height: 100px; }
+    .item-link-box { margin-top: 25px; padding: 15px; background: #f0f7ff; border-radius: 6px; border: 1px solid #b3d7ff; }
+    .item-link-box a { color: #2196f3; text-decoration: none; font-weight: bold; }
+    .item-link-box a:hover { text-decoration: underline; }
+
+    .action-bar { margin-top: 30px; display: flex; justify-content: flex-end; gap: 10px; }
+    .btn { padding: 10px 20px; border-radius: 6px; border: none; cursor: pointer; font-size: 14px; font-weight: bold; }
+    .btn-reply { background: #2196f3; color: white; }
+    .btn-reply:hover { background: #1976d2; }
+    .btn-resend { background: #ff9800; color: white; } /* 再次写信用橙色 */
+    .btn-resend:hover { background: #f57c00; }
+
+    /* 弹窗样式 */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+    .modal-box { background: white; width: 500px; border-radius: 8px; display: flex; flex-direction: column; }
+    .modal-header { padding: 15px 20px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+    .modal-body { padding: 25px; }
+    .modal-footer { padding: 15px 20px; border-top: 1px solid #eee; display: flex; justify-content: flex-end; gap: 10px; background: #fafafa; border-radius: 0 0 8px 8px; }
+    .form-group { margin-bottom: 15px; }
+    .form-label { display: block; margin-bottom: 8px; font-weight: bold; color: #333; font-size: 14px; }
+    .form-input, .form-textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; }
+    .form-textarea { resize: vertical; min-height: 120px; }
+    .btn-cancel { background: #f5f5f5; color: #666; }
+    .btn-submit { background: #2196f3; color: white; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="card">
+    <div class="back-btn" onclick="history.back()">← 返回列表</div>
+
+    <div id="loading" style="text-align:center;padding:40px;color:#999;">加载中...</div>
+
+    <div id="content" style="display:none;">
+      <div class="msg-header">
+        <img src="" id="m-avatar" class="sender-avatar"
+             style="cursor:pointer;"
+             onclick="viewOtherProfile(targetUserId)"
+             title="查看 TA 的主页">
+        <div class="sender-info">
+          <h2>
+            <span id="m-nickname">加载中...</span>
+            <span id="m-direction-tag" class="direction-tag"></span>
+          </h2>
+          <div class="sender-meta">
+            学号：<span id="m-sid">-</span> |
+            电话：<span id="m-phone">-</span>
+          </div>
+          <div class="send-time">发送时间：<span id="m-time">-</span></div>
+        </div>
+      </div>
+
+      <h3 style="margin-top:0; color:#333;" id="m-title"></h3>
+      <div class="msg-body" id="m-content"></div>
+
+      <div class="item-link-box">
+        📎 关联物品：
+        <a href="#" id="item-link" target="_blank">点击查看失物/招领详情</a>
+      </div>
+
+      <div class="action-bar">
+        <!-- 按钮文字和动作会由 JS 动态控制 -->
+        <button id="actionBtn" class="btn btn-reply" onclick="handleAction()">✉️ 操作中...</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 通用写信/回复弹窗 -->
+<div class="modal-overlay" id="replyModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="modalTitle">✉️ 写信</h3>
+      <span style="cursor:pointer;" onclick="closeModal()">❌</span>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">标题</label>
+        <input type="text" id="replyTitle" class="form-input">
+      </div>
+      <div class="form-group">
+        <label class="form-label">内容</label>
+        <textarea id="replyContent" class="form-textarea"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" onclick="closeModal()">取消</button>
+      <button class="btn btn-submit" onclick="submitMessage()">发送</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentMsg = null;
+  let currentUser = null;
+  let isSender = false; // 当前用户是否是这条消息的发送者
+  let targetUserId = null; // 对方ID (如果是收件箱，对方是sender；如果是发件箱，对方是receiver)
+
+  window.onload = async function() {
+    // 1. 先获取当前用户信息
+    try {
+      const uRes = await fetch('/api/user/info');
+      const uR = await uRes.json();
+      if(uR.code === 200) {
+        currentUser = uR.data;
+      } else {
+        alert("请先登录");
+        location.href = '/login.html';
+        return;
+      }
+    } catch(e) {
+      alert("获取用户信息失败");
+      return;
+    }
+
+    // 2. 获取消息ID
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get('id');
+    if(!id) { alert("无效的消息 ID"); history.back(); return; }
+
+    await loadMessageDetail(id);
+  };
+
+  async function loadMessageDetail(id) {
+    try {
+      const res = await fetch(`/api/message/detail?messageId=${id}`);
+      const r = await res.json();
+
+      if(r.code !== 200) {
+        document.getElementById('loading').innerText = "❌ " + r.msg;
+        return;
+      }
+
+      currentMsg = r.data;
+
+      // 判断身份
+      isSender = (currentMsg.senderId === currentUser.userId);
+
+      // 确定对方是谁，以及加载对方的信息
+      if (isSender) {
+        // 我是发送者，显示接收者信息
+        targetUserId = currentMsg.receiverId;
+        document.getElementById('m-direction-tag').innerText = "(我发出的)";
+        document.getElementById('m-direction-tag').className = "direction-tag tag-out";
+        document.getElementById('actionBtn').innerText = "✉️ 再次写信给 TA";
+        document.getElementById('actionBtn').className = "btn btn-resend";
+        await loadUserInfo(currentMsg.receiverId);
+      } else {
+        // 我是接收者，显示发送者信息
+        targetUserId = currentMsg.senderId;
+        document.getElementById('m-direction-tag').innerText = "(收到的)";
+        document.getElementById('m-direction-tag').className = "direction-tag tag-in";
+        document.getElementById('actionBtn').innerText = "✉️ 回复此消息";
+        document.getElementById('actionBtn').className = "btn btn-reply";
+
+        // 标记为已读
+        if(currentMsg.status === 1) {
+          // 调用接口标记已读 (可选，因为 detail 接口可能已经做了，或者前端单独调)
+          // fetch(`/api/message/read?id=${id}`);
+        }
+        await loadUserInfo(currentMsg.senderId);
+      }
+
+      // 填充公共内容
+      document.getElementById('m-title').innerText = currentMsg.title;
+      document.getElementById('m-content').innerText = currentMsg.content;
+      document.getElementById('m-time').innerText = new Date(currentMsg.sendTime).toLocaleString('zh-CN');
+
+      // 物品链接
+      const type = currentMsg.itemType;
+      const itemId = currentMsg.itemId;
+      const linkUrl = type === 1 ? `/user/lost-detail.html?id=${itemId}` : `/user/found-detail.html?id=${itemId}`;
+      const linkText = type === 1 ? '查看失物详情' : '查看招领详情';
+      const itemLink = document.getElementById('item-link');
+      itemLink.href = linkUrl;
+      itemLink.innerText = linkText;
+
+      document.getElementById('loading').style.display = 'none';
+      document.getElementById('content').style.display = 'block';
+
+    } catch(e) {
+      console.error(e);
+      document.getElementById('loading').innerText = "网络错误";
+    }
+  }
+
+  async function loadUserInfo(uid) {
+    try {
+      const res = await fetch(`/api/user/public-info?id=${uid}`);
+      const r = await res.json();
+      if(r.code === 200) {
+        const u = r.data;
+        document.getElementById('m-avatar').src = u.avatar || 'https://via.placeholder.com/60';
+        document.getElementById('m-nickname').innerText = u.nickname;
+        document.getElementById('m-sid').innerText = u.studentId || '保密';
+        document.getElementById('m-phone').innerText = u.phone || '未填写';
+      }
+    } catch(e) { console.error(e); }
+  }
+
+  // --- 统一处理按钮点击 ---
+  function handleAction() {
+    const modal = document.getElementById('replyModal');
+    const modalTitle = document.getElementById('modalTitle');
+    const titleInput = document.getElementById('replyTitle');
+    const contentInput = document.getElementById('replyContent');
+
+    if (isSender) {
+      // 再次写信模式
+      modalTitle.innerText = "✉️ 再次写信";
+      titleInput.value = ""; // 清空标题，或者可以填 "Re: ..."
+      contentInput.value = "";
+    } else {
+      // 回复模式
+      modalTitle.innerText = "✉️ 回复消息";
+      titleInput.value = "Re: " + currentMsg.title;
+      contentInput.value = "";
+    }
+
+    modal.style.display = 'flex';
+  }
+
+  function closeModal() {
+    document.getElementById('replyModal').style.display = 'none';
+  }
+
+  async function submitMessage() {
+    const title = document.getElementById('replyTitle').value.trim();
+    const content = document.getElementById('replyContent').value.trim();
+
+    if(!title || !content) { alert("标题和内容不能为空"); return; }
+
+    try {
+      const res = await fetch('/api/message/send', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          receiverId: targetUserId, // 发送给对方
+          itemId: currentMsg.itemId,
+          itemType: currentMsg.itemType,
+          title: title,
+          content: content
+        })
+      });
+      const r = await res.json();
+      if(r.code === 200) {
+        alert("✅ 发送成功！");
+        closeModal();
+        setTimeout(() => location.reload(), 1000);
+      } else {
+        alert("❌ " + r.msg);
+      }
+    } catch(e) {
+      alert("发送失败：" + e.message);
+    }
+  }
+
+  // 跳转到他人主页
+  function viewOtherProfile(userId) {
+    if (!userId) {
+      alert("用户 ID 无效");
+      return;
+    }
+    // 跳转到 other-profile.html，带上用户 ID
+    window.location.href = `/user/other-profile.html?id=${userId}`;
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>编辑资料</title>
+  <style>
+    body { margin: 0; font-family: 'Microsoft YaHei'; background: rgba(0,0,0,0.5); display: flex; justify-content: center; align-items: center; min-height: 100vh; }
+    .modal { background: white; width: 500px; padding: 30px; border-radius: 8px; position: relative; max-height: 90vh; overflow-y: auto; }
+    h2 { margin-top: 0; text-align: center; color: #333; }
+    .form-group { margin-bottom: 20px; }
+    label { display: block; margin-bottom: 8px; color: #666; font-size: 14px; font-weight: bold; }
+    .hint { font-size: 12px; color: #999; font-weight: normal; margin-left: 5px; }
+    input[type="text"], textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; font-family: inherit; }
+    input[readonly] { background: #f5f5f5; color: #999; cursor: not-allowed; }
+    textarea { height: 80px; resize: none; }
+    .radio-group { margin-top: 10px; }
+    .radio-group label { display: inline-block; margin-right: 20px; cursor: pointer; font-weight: normal;}
+
+    /* 头像上传区域样式 */
+    .avatar-upload-box {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 10px;
+      border: 1px dashed #ddd;
+      border-radius: 6px;
+      background: #fafafa;
+    }
+    .avatar-preview {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 2px solid #eee;
+      background: #fff;
+    }
+    .upload-btn {
+      background: #e3f2fd;
+      color: #2196f3;
+      border: 1px solid #b3d7ff;
+      padding: 8px 15px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.2s;
+    }
+    .upload-btn:hover { background: #bbdefb; }
+    #fileInput { display: none; }
+
+    .btn-save { width: 100%; background: #4facfe; color: white; border: none; padding: 12px; border-radius: 4px; font-size: 16px; cursor: pointer; margin-top: 10px;}
+    .btn-save:hover { background: #00f2fe; }
+    .close { position: absolute; top: 15px; right: 20px; font-size: 24px; cursor: pointer; color: #999; }
+  </style>
+</head>
+<body>
+
+<div class="modal">
+  <span class="close" onclick="history.back()">×</span>
+  <h2>编辑个人资料</h2>
+
+  <!-- 学号 -->
+  <div class="form-group">
+    <label>学号 <span class="hint">(修改前请确保新学号未被占用)</span></label>
+    <input type="text" id="studentId" placeholder="请输入新学号">
+  </div>
+
+  <!-- 手机号 -->
+  <div class="form-group">
+    <label>手机号 <span class="hint">(修改前请确保新手机号未被占用)</span></label>
+    <input type="text" id="phone" placeholder="请输入新手机号">
+  </div>
+
+  <!-- 昵称 -->
+  <div class="form-group">
+    <label>昵称</label>
+    <input type="text" id="nickname" maxlength="10">
+  </div>
+
+  <!-- 【修改】头像上传区域 -->
+  <div class="form-group">
+    <label>头像</label>
+    <div class="avatar-upload-box">
+      <img src="" id="avatarPreview" class="avatar-preview" alt="预览">
+      <div>
+        <button type="button" class="upload-btn" onclick="document.getElementById('fileInput').click()">📷 选择图片</button>
+        <div style="font-size:12px;color:#999;margin-top:5px;">支持 JPG/PNG，建议小于 2MB</div>
+        <!-- 隐藏的文件输入框 -->
+        <input type="file" id="fileInput" accept="image/*" onchange="handleAvatarSelect(this)">
+      </div>
+    </div>
+    <!-- 隐藏的 input 用于存储最终的 Base64 字符串，提交时用 -->
+    <input type="hidden" id="avatarBase64">
+  </div>
+
+  <!-- 性别 -->
+  <div class="form-group">
+    <label>性别</label>
+    <div class="radio-group">
+      <label><input type="radio" name="gender" value="0"> 保密</label>
+      <label><input type="radio" name="gender" value="1"> 男</label>
+      <label><input type="radio" name="gender" value="2"> 女</label>
+    </div>
+  </div>
+
+  <!-- 简介 -->
+  <div class="form-group">
+    <label>个人简介</label>
+    <textarea id="bio" placeholder="介绍一下自己吧..." maxlength="500"></textarea>
+  </div>
+
+  <button class="btn-save" onclick="saveProfile()">保存修改</button>
+</div>
+
+<script>
+  let userData = {};
+  let currentAvatarBase64 = ''; // 用于暂存当前的头像数据（可能是旧URL，也可能是新Base64）
+
+  // 1. 加载当前数据
+  async function init() {
+    try {
+      const res = await fetch('/api/user/info');
+      const result = await res.json();
+      if (result.code === 200) {
+        userData = result.data;
+        // 填充表单
+        document.getElementById('studentId').value = userData.studentId || '';
+        document.getElementById('phone').value = userData.phone || '';
+        document.getElementById('nickname').value = userData.nickname || '';
+        document.getElementById('bio').value = userData.bio || '';
+
+        // 设置单选框
+        const radios = document.getElementsByName('gender');
+        for (let r of radios) {
+          if (r.value == userData.gender) r.checked = true;
+        }
+
+        // 设置头像
+        const originalAvatar = userData.avatar || 'https://via.placeholder.com/150';
+        document.getElementById('avatarPreview').src = originalAvatar;
+        currentAvatarBase64 = originalAvatar; // 初始化暂存变量
+        document.getElementById('avatarBase64').value = originalAvatar;
+      } else {
+        alert('获取用户信息失败');
+        window.location.href = '/user/login.html';
+      }
+    } catch (e) {
+      console.error(e);
+      alert('网络错误');
+    }
+  }
+
+  // 2. 处理图片选择并转为 Base64
+  function handleAvatarSelect(input) {
+    if (input.files && input.files[0]) {
+      const file = input.files[0];
+
+      // 简单限制大小 (2MB)
+      if (file.size > 2 * 1024 * 1024) {
+        alert("图片太大啦，请选择小于 2MB 的图片");
+        input.value = ''; // 清空选择
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const base64String = e.target.result;
+        // 更新预览图
+        document.getElementById('avatarPreview').src = base64String;
+        // 更新暂存变量和隐藏域
+        currentAvatarBase64 = base64String;
+        document.getElementById('avatarBase64').value = base64String;
+      };
+      reader.onerror = function() {
+        alert("图片读取失败");
+      };
+      reader.readAsDataURL(file); // 关键：读成 DataURL (Base64)
+    }
+  }
+
+  // 3. 保存数据
+  async function saveProfile() {
+    const studentId = document.getElementById('studentId').value;
+    const phone = document.getElementById('phone').value;
+    const nickname = document.getElementById('nickname').value;
+    const bio = document.getElementById('bio').value;
+    const genderEl = document.querySelector('input[name="gender"]:checked');
+
+    if (!genderEl) { alert('请选择性别'); return; }
+    const gender = parseInt(genderEl.value);
+
+    if (!studentId) { alert('学号不能为空！'); return; }
+
+    // 构建提交数据
+    const updateData = {
+      userId: userData.userId,
+      studentId: studentId,
+      phone: phone,
+      nickname: nickname,
+      avatar: currentAvatarBase64, // 发送 Base64 字符串（或者是旧的 URL）
+      bio: bio,
+      gender: gender
+    };
+
+    const btn = document.querySelector('.btn-save');
+    const originalText = btn.innerText;
+    btn.innerText = '保存中...';
+    btn.disabled = true;
+
+    try {
+      const res = await fetch('/api/user/update', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(updateData)
+      });
+
+      const result = await res.json();
+      if (result.code === 200) {
+        alert('修改成功！\n如果修改了学号，下次登录请用新学号。');
+        window.location.href = '/user/profile.html';
+      } else {
+        alert('修改失败：' + result.msg);
+        btn.innerText = originalText;
+        btn.disabled = false;
+      }
+    } catch (e) {
+      console.error(e);
+      alert('网络错误，请稍后重试');
+      btn.innerText = originalText;
+      btn.disabled = false;
+    }
+  }
+
+  window.onload = init;
+</script>
+
+</body>
+</html>

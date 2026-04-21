@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>个人主页 - 校园失物招领</title>
+  <style>
+    body { margin: 0; font-family: 'Microsoft YaHei', sans-serif; background: #f2f4f7; display: flex; justify-content: center; }
+    .header-bg { width: 100%; height: 120px; background: linear-gradient(to right, #4facfe 0%, #00f2fe 100%); position: absolute; top: 0; left: 0; z-index: 0; }
+    .container { width: 1200px; margin-top: 20px; display: flex; gap: 15px; padding-bottom: 20px; position: relative; z-index: 1; }
+
+    /* 侧边栏 */
+    .sidebar { width: 200px; background: white; border-radius: 4px; padding: 10px 0; box-shadow: 0 1px 3px rgba(0,0,0,0.1); height: fit-content; flex-shrink: 0; }
+    .nav-item { padding: 12px 20px; display: block; color: #333; text-decoration: none; transition: all 0.2s; border-right: 3px solid transparent; }
+    .nav-item:hover { background: #f5f5f5; color: #2196f3; }
+    .nav-item.active { background: #e3f2fd; color: #2196f3; font-weight: bold; border-right-color: #2196f3; }
+
+    /* 中间主要内容 */
+    .main { flex: 1; background: white; border-radius: 4px; padding: 20px; min-height: 500px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); position: relative; }
+
+    /* ⚠️ 新增：封禁警告横幅样式 */
+    .ban-alert {
+      background: #ffebee;
+      border: 1px solid #ef9a9a;
+      color: #c62828;
+      padding: 15px;
+      border-radius: 6px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 14px;
+      line-height: 1.5;
+      animation: fadeIn 0.3s ease-in-out;
+    }
+    .ban-alert strong { font-size: 16px; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+    .section-title { font-size: 18px; font-weight: bold; margin: 0 0 15px 0; border-left: 4px solid #2196f3; padding-left: 10px; display:flex; justify-content:space-between; align-items:center; }
+
+    /* 帖子列表项 */
+    .my-post-item { display: flex; gap: 15px; padding: 15px; border-bottom: 1px solid #f0f0f0; text-decoration: none; color: inherit; transition: background 0.2s; position: relative; }
+    .my-post-item:last-child { border-bottom: none; }
+    .my-post-item:hover { background: #f9f9f9; }
+    /* 封禁状态下，禁止 hover 效果 */
+    .main.banned .my-post-item:hover { background: white; cursor: not-allowed; }
+
+    .my-post-img { width: 100px; height: 100px; border-radius: 4px; background: #eee; flex-shrink: 0; overflow: hidden; cursor: pointer; }
+    .my-post-img img { width: 100%; height: 100%; object-fit: cover; }
+
+    .my-post-info { flex: 1; display: flex; flex-direction: column; justify-content: center; cursor: pointer; }
+    .my-post-title { font-size: 15px; font-weight: bold; color: #333; margin: 0 0 5px 0; }
+    .my-post-meta { font-size: 12px; color: #999; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    /* 状态标签 */
+    .status-tag { padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+    .tag-lost-1 { background: #fff3e0; color: #ef6c00; border: 1px solid #ffe0b2; }
+    .tag-lost-2 { background: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; }
+    .tag-found-1 { background: #e3f2fd; color: #1976d2; border: 1px solid #bbdefb; }
+    .tag-found-2 { background: #e8f5e9; color: #2e7d32; border: 1px solid #c8e6c9; }
+
+    .type-icon { font-size: 12px; margin-right: 4px; }
+
+    /* 悬停操作按钮组 */
+    .action-group {
+      position: absolute; top: 15px; right: 15px; display: flex; flex-direction: column; gap: 8px;
+      opacity: 0; transition: opacity 0.2s ease-in-out; align-items: flex-end; pointer-events: none;
+    }
+    /* 封禁状态下隐藏操作按钮 */
+    .main.banned .action-group { display: none; }
+
+    .my-post-item:hover .action-group { opacity: 1; pointer-events: auto; }
+
+    .btn-action-small {
+      padding: 5px 12px; border-radius: 4px; font-size: 12px; cursor: pointer; border: 1px solid transparent;
+      transition: all 0.2s; font-weight: 500; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+    .btn-edit-sm { background: #e3f2fd; color: #1976d2; border-color: #bbdefb; }
+    .btn-edit-sm:hover { background: #1976d2; color: white; }
+    .btn-status-sm { background: #fff3e0; color: #f57c00; border-color: #ffe0b2; }
+    .btn-status-sm:hover { background: #f57c00; color: white; }
+    .btn-delete-sm { background: #ffebee; color: #e53935; border-color: #ffcdd2; }
+    .btn-delete-sm:hover { background: #e53935; color: white; }
+
+    /* 右侧用户卡片 */
+    .user-sidebar { width: 250px; flex-shrink: 0; }
+    .card { background: white; border-radius: 4px; padding: 25px 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); text-align: center; position: sticky; top: 20px; }
+
+    /* 封禁状态下右侧卡片变灰 */
+    .card.banned-card { opacity: 0.7; pointer-events: none; filter: grayscale(80%); }
+
+    .avatar-section { display: flex; align-items: center; justify-content: space-between; margin-bottom: 15px; }
+    .avatar-large { width: 70px; height: 70px; border-radius: 50%; border: 3px solid white; background: white; object-fit: cover; box-shadow: 0 2px 5px rgba(0,0,0,0.1); display: block; }
+    .msg-icons { display: flex; gap: 10px; align-items: center; }
+    .msg-icon-btn { font-size: 24px; cursor: pointer; position: relative; transition: transform 0.2s; }
+    .msg-icon-btn:hover { transform: scale(1.1); }
+    .unread-badge { display: none; position: absolute; top: -5px; right: -8px; background: #ff4d4f; color: white; font-size: 10px; padding: 2px 5px; border-radius: 10px; border: 1px solid white; min-width: 10px; text-align: center; line-height: 1; }
+
+    .name-row { margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+    .username { font-size: 18px; font-weight: bold; color: #333; }
+    .btn-edit { background: white; border: 1px solid #ddd; padding: 4px 12px; border-radius: 12px; cursor: pointer; color: #666; font-size: 12px; }
+    .btn-edit:hover { background: #f5f5f5; border-color: #ccc; }
+    .bio-text { color: #666; font-size: 13px; margin-bottom: 20px; line-height: 1.5; min-height: 20px; }
+    .info-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #f5f5f5; font-size: 13px; }
+    .info-row:last-child { border-bottom: none; }
+    .label { color: #999; }
+    .value { color: #333; font-weight: 500; }
+    .btn-action { width: 100%; padding: 8px; margin-top: 10px; border: none; border-radius: 4px; cursor: pointer; font-size: 13px; transition: opacity 0.2s; }
+    .btn-action:hover { opacity: 0.9; }
+    .btn-pwd { background: #fff3e0; color: #f39c12; }
+    .btn-feedback { background: #e8f5e9; color: #27ae60; }
+
+    /* 通用弹窗样式 */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+    .modal-box { background: white; width: 500px; border-radius: 8px; display: flex; flex-direction: column; box-shadow: 0 10px 30px rgba(0,0,0,0.2); max-height: 90vh; }
+    .modal-header { padding: 15px 20px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center; }
+    .modal-body { padding: 25px; overflow-y: auto; }
+    .modal-footer { padding: 15px 20px; border-top: 1px solid #eee; display: flex; justify-content: flex-end; gap: 10px; background: #fafafa; border-radius: 0 0 8px 8px; }
+    .form-group { margin-bottom: 15px; }
+    .form-label { display: block; margin-bottom: 8px; font-weight: bold; color: #333; font-size: 14px; }
+    .form-input, .form-textarea { width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; font-family: inherit; }
+    .form-textarea { resize: vertical; min-height: 150px; }
+    .btn { padding: 8px 20px; border-radius: 4px; border: none; cursor: pointer; font-size: 14px; }
+    .btn-cancel { background: #f5f5f5; color: #666; }
+    .btn-submit { background: #27ae60; color: white; }
+    .btn-submit:hover { background: #219150; }
+
+    .modal-simple { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index:999; }
+    .modal-content-simple { background:white; width:350px; margin:100px auto; padding:20px; border-radius:8px; position:relative; }
+    .close-simple { position:absolute; right:15px; top:10px; cursor:pointer; font-size:20px; }
+  </style>
+</head>
+<body>
+
+<div class="header-bg"></div>
+<div class="container">
+  <div class="sidebar">
+    <a href="/user/index.html" class="nav-item">🏠 首页</a>
+    <a href="/user/lost-hall.html" class="nav-item">🎒 失物大厅</a>
+    <a href="/user/found-hall.html" class="nav-item">🔍 招领大厅</a>
+    <a href="/user/profile.html" class="nav-item active">👤 个人中心</a>
+  </div>
+
+  <div class="main" id="mainContentArea">
+    <!-- ⚠️ 封禁警告条将动态插入到这里 -->
+
+    <h3 class="section-title">📝 我的发布记录</h3>
+    <div id="myPostList"><div style="padding:20px;text-align:center;color:#999;">加载中...</div></div>
+  </div>
+
+  <div class="user-sidebar">
+    <div class="card" id="userCard">
+      <div class="avatar-section">
+        <img src="" class="avatar-large" id="p-avatar" alt="头像">
+        <div class="msg-icons">
+          <div class="msg-icon-btn" onclick="location.href='/user/inbox.html'" title="收件箱">
+            <span>📥</span>
+            <span id="p-unread-badge" class="unread-badge">0</span>
+          </div>
+          <div class="msg-icon-btn" onclick="location.href='/user/sentbox.html'" title="发件箱">
+            <span>📤</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="name-row">
+        <span class="username" id="p-nickname" style="flex:1; text-align:left;">加载中...</span>
+        <button class="btn-edit" id="btnEditProfile" onclick="window.location.href='/user/edit-profile.html'">编辑资料</button>
+      </div>
+      <div class="bio-text" id="p-bio">这个人很懒~</div>
+
+      <button class="btn-action btn-pwd" id="btnChangePwd" onclick="document.getElementById('pwdModal').style.display='block'">🔒 修改密码</button>
+      <button class="btn-action btn-feedback" id="btnFeedback" onclick="openFeedbackModal()">📢 问题反馈</button>
+
+      <div style="margin-top:20px; text-align:left; border-top: 1px solid #f5f5f5; padding-top: 15px;">
+        <div class="info-row"><span class="label">学号</span><span class="value" id="p-sid">-</span></div>
+        <div class="info-row"><span class="label">性别</span><span class="value" id="p-gender">-</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 密码修改弹窗 -->
+<div id="pwdModal" class="modal-simple">
+  <div class="modal-content-simple">
+    <span class="close-simple" onclick="document.getElementById('pwdModal').style.display='none'">×</span>
+    <h3>修改密码</h3>
+    <input type="password" id="oldPwd" placeholder="旧密码" style="width:100%;padding:8px;margin:10px 0;box-sizing:border-box;">
+    <input type="password" id="newPwd" placeholder="新密码" style="width:100%;padding:8px;margin:10px 0;box-sizing:border-box;">
+    <button onclick="doChangePassword()" style="width:100%;background:#f39c12;color:white;border:none;padding:8px;border-radius:4px;">确认</button>
+  </div>
+</div>
+
+<!-- 问题反馈弹窗 -->
+<div class="modal-overlay" id="feedbackModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>📢 问题反馈 / 建议</h3>
+      <span style="cursor:pointer;font-size:20px;" onclick="closeFeedbackModal()">❌</span>
+    </div>
+    <div class="modal-body">
+      <div style="color:#666;font-size:13px;margin-bottom:15px;">遇到 Bug 或有好的建议？请告诉我们。</div>
+      <div class="form-group">
+        <label class="form-label">详细描述 <span style="color:red">*</span></label>
+        <textarea id="fbContent" class="form-textarea" placeholder="请详细描述..."></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-cancel" onclick="closeFeedbackModal()">取消</button>
+      <button class="btn btn-submit" onclick="submitFeedback()">提交反馈</button>
+    </div>
+  </div>
+</div>
+
+<!-- 编辑/发布 弹窗 -->
+<div class="modal-overlay" id="publishModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 class="modal-title" id="stepTitle">步骤 1: 管理图片</h3>
+      <span style="cursor:pointer;font-size:24px;" onclick="closeEditModal()">❌</span>
+    </div>
+    <div class="modal-body" id="modalContent"></div>
+    <div class="modal-footer">
+      <button class="btn btn-prev" id="btnPrev" onclick="prevStep()" disabled>上一步</button>
+      <button class="btn btn-next" id="btnNext" onclick="nextStep()">下一步</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  let currentStep = 1;
+  let editItemId = null;
+  let editItemType = 2;
+  let isAccountBanned = false; // 【新增】全局标记账号状态
+  const formData = { imageUrls: [], itemName: '', features: '', foundTime: '', address: '', coordinates: '', useAi: true };
+
+  window.onload = async function() {
+    updateNavHighlight();
+    await loadProfile(); // 先加载用户信息（含状态检查）
+    await loadMyPosts();
+    await loadUnreadCount();
+  };
+
+  function updateNavHighlight() {
+    const path = window.location.pathname;
+    document.querySelectorAll('.nav-item').forEach(item => {
+      item.classList.remove('active');
+      if (item.getAttribute('href') === path) item.classList.add('active');
+    });
+  }
+
+  async function loadProfile() {
+    try {
+      const res = await fetch('/api/user/info');
+      const r = await res.json();
+      if(r.code === 200) {
+        const u = r.data;
+        document.getElementById('p-avatar').src = u.avatar || 'https://via.placeholder.com/80';
+        document.getElementById('p-nickname').innerText = u.nickname;
+        document.getElementById('p-sid').innerText = u.studentId;
+        document.getElementById('p-gender').innerText = ['未知','男','女'][u.gender] || '未知';
+        document.getElementById('p-bio').innerText = u.bio || '这个人很懒~';
+
+        // ✅ 核心逻辑：检查用户状态
+        // status=1 是正常，其他值（如 2）是封禁
+        if (u.status !== 1) {
+          isAccountBanned = true;
+          showBanAlert(u);
+          disableInteractiveElements();
+        }
+      } else {
+        window.location.href='/user/login.html';
+      }
+    } catch(e) {
+      console.error(e);
+    }
+  }
+
+  // ✅ 显示封禁警告条
+  function showBanAlert(user) {
+    const mainArea = document.getElementById('mainContentArea');
+    const alertBox = document.createElement('div');
+    alertBox.className = 'ban-alert';
+    alertBox.innerHTML = `
+      <div style="font-size: 24px;">⛔</div>
+      <div>
+        <strong>账号已被封禁</strong><br>
+        该账号因违规已被管理员封禁，无法发布、编辑新信息或修改个人资料。<br>
+        <span style="font-size:12px; opacity:0.8;">如有疑问，请联系客服或通过其他未被封禁的账号进行反馈。</span>
+      </div>
+    `;
+    // 插入到标题之前
+    mainArea.insertBefore(alertBox, mainArea.querySelector('.section-title'));
+  }
+
+  // ✅ 禁用所有交互元素
+  function disableInteractiveElements() {
+    // 禁用右侧卡片交互
+    document.getElementById('userCard').classList.add('banned-card');
+
+    // 禁用按钮点击事件（通过移除 onclick 或设置 disabled）
+    const buttonsToDisable = ['btnEditProfile', 'btnChangePwd', 'btnFeedback'];
+    buttonsToDisable.forEach(id => {
+      const btn = document.getElementById(id);
+      if(btn) {
+        btn.style.cursor = 'not-allowed';
+        btn.onclick = null; // 移除点击事件
+        btn.title = "账号已封禁，此功能不可用";
+        btn.style.opacity = "0.5";
+      }
+    });
+
+    // 给主内容区添加 banned 类，CSS 会隐藏帖子的操作按钮
+    document.getElementById('mainContentArea').classList.add('banned');
+  }
+
+  async function loadUnreadCount() {
+    if(isAccountBanned) return; // 封禁用户不加载未读数
+    try {
+      const res = await fetch('/api/message/unread-count');
+      const r = await res.json();
+      if(r.code === 200 && r.data > 0) {
+        const badge = document.getElementById('p-unread-badge');
+        badge.innerText = r.data > 99 ? '99+' : r.data;
+        badge.style.display = 'block';
+      }
+    } catch(e) { console.log("未读取到未读消息数"); }
+  }
+
+  async function loadMyPosts() {
+    const listEl = document.getElementById('myPostList');
+    // 如果已封禁，提示语稍作修改
+    if(isAccountBanned) {
+      listEl.innerHTML = '<div style="padding:20px;text-align:center;color:#999;">仅展示历史发布记录（不可操作）...</div>';
+      // 即使封禁，也可以加载历史记录供查看，但操作按钮会被 CSS 隐藏
+    } else {
+      listEl.innerHTML = '<div style="padding:20px;text-align:center;color:#999;">加载中...</div>';
+    }
+
+    try {
+      const res = await fetch('/api/lostfound/my');
+      const r = await res.json();
+      if (r.code !== 200) throw new Error('Load failed');
+
+      const posts = r.data || [];
+      if (posts.length === 0) {
+        listEl.innerHTML = '<div style="padding:40px;text-align:center;color:#999;">📭 暂无发帖记录</div>';
+        return;
+      }
+
+      // 如果不是封禁状态且上面被覆盖了，重新清空（逻辑优化）
+      if(!isAccountBanned) listEl.innerHTML = '';
+      else listEl.innerHTML = ''; // 重新清空以填充数据
+
+      posts.sort((a, b) => new Date(b.publishTime) - new Date(a.publishTime));
+
+      posts.forEach(post => {
+        const type = post.type || 2;
+        const status = post.status || 1;
+        const imgUrl = (post.imageUrls && post.imageUrls.length > 0) ? post.imageUrls[0] : null;
+        const timeStr = post.publishTime ? new Date(post.publishTime).toLocaleString('zh-CN', {hour12:false}) : '';
+
+        const isLost = type === 1;
+        const typeIcon = isLost ? '🎒' : '🔍';
+        const detailUrl = isLost ? `/user/lost-detail.html?id=${post.infoId}` : `/user/found-detail.html?id=${post.infoId}`;
+
+        let statusText = '', statusClass = '';
+        if (isLost) {
+          statusText = status === 1 ? '挂失中' : '已找回';
+          statusClass = status === 1 ? 'tag-lost-1' : 'tag-lost-2';
+        } else {
+          statusText = status === 1 ? '未认领' : '已认领';
+          statusClass = status === 1 ? 'tag-found-1' : 'tag-found-2';
+        }
+
+        // 构建操作按钮组 (如果是封禁用户，CSS .main.banned .action-group 会自动隐藏它们)
+        let actionGroupHtml = '<div class="action-group">';
+        if (status === 1) {
+          const postJson = JSON.stringify(post).replace(/"/g, '&quot;');
+          actionGroupHtml += `<button class="btn-action-small btn-edit-sm" onclick="event.stopPropagation(); openEditModalFromProfileObj(${postJson})">✏️ 修改</button>`;
+          const statusBtnText = isLost ? '🔄 标记已找到' : '🔄 标记已认领';
+          actionGroupHtml += `<button class="btn-action-small btn-status-sm" onclick="event.stopPropagation(); changePostStatus(${post.infoId}, ${type})">${statusBtnText}</button>`;
+          actionGroupHtml += `<button class="btn-action-small btn-delete-sm" onclick="event.stopPropagation(); deletePost(${post.infoId})">🗑️ 删除</button>`;
+        } else {
+          actionGroupHtml += `<button class="btn-action-small btn-delete-sm" onclick="event.stopPropagation(); deletePost(${post.infoId})">🗑️ 删除记录</button>`;
+        }
+        actionGroupHtml += '</div>';
+
+        const div = document.createElement('div');
+        div.className = 'my-post-item';
+        // 封禁用户点击条目只能看详情，不能触发其他逻辑
+        div.onclick = () => { window.location.href = detailUrl; };
+
+        div.innerHTML = `
+      ${actionGroupHtml}
+      <div class="my-post-img" onclick="window.location.href='${detailUrl}'">${imgUrl ? `<img src="${imgUrl}">` : '<div style="width:100%;height:100%;background:#eee;display:flex;align-items:center;justify-content:center;color:#ccc;font-size:10px;">无图</div>'}</div>
+      <div class="my-post-info">
+        <div class="my-post-title"><span class="type-icon">${typeIcon}</span>${post.itemName}</div>
+        <div class="my-post-meta">
+          <span class="status-tag ${statusClass}">${statusText}</span>
+          <span>🕒 ${timeStr}</span>
+          <span style="color:#666;">📍 ${post.locationAddress || '未知地点'}</span>
+        </div>
+        <div style="font-size:12px;color:#666;margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${post.features || '无详细描述'}</div>
+      </div>
+    `;
+        listEl.appendChild(div);
+      });
+    } catch(e) {
+      listEl.innerHTML = '<div style="color:red;text-align:center;">网络错误</div>';
+    }
+  }
+
+  window.refreshMyPosts = loadMyPosts;
+
+  // --- 帖子操作函数 (增加封禁检查) ---
+  async function changePostStatus(id, type) {
+    if(isAccountBanned) { alert("⛔ 账号已被封禁，无法操作。"); return; }
+    const isLost = type === 1;
+    const confirmMsg = isLost ? "确认将该失物标记为【已找到】吗？" : "确认将该招领标记为【已认领】吗？";
+    if (!confirm(confirmMsg + "\n标记后将无法再次修改。")) return;
+    try {
+      const res = await fetch('/api/lostfound/update-status', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ itemId: id, status: 2 })
+      });
+      const result = await res.json();
+      if (result.code === 200) { alert("状态更新成功！🎉"); loadMyPosts(); }
+      else { alert("操作失败：" + result.msg); }
+    } catch (e) { alert("网络错误"); }
+  }
+
+  async function deletePost(id) {
+    if(isAccountBanned) { alert("⛔ 账号已被封禁，无法操作。"); return; }
+    if (!confirm("⚠️ 确定要删除这条记录吗？\n删除后无法恢复！")) return;
+    try {
+      const res = await fetch(`/api/lostfound/delete?id=${id}`, { method: 'DELETE' });
+      const result = await res.json();
+      if (result.code === 200) { alert("删除成功！"); loadMyPosts(); }
+      else { alert("删除失败：" + result.msg); }
+    } catch (e) { alert("网络错误"); }
+  }
+
+  // --- 反馈功能逻辑 ---
+  window.openFeedbackModal = function() {
+    if(isAccountBanned) { alert("⛔ 账号已被封禁，无法提交反馈。请使用其他联系方式。"); return; }
+    document.getElementById('fbContent').value = '';
+    document.getElementById('feedbackModal').style.display = 'flex';
+  }
+  window.closeFeedbackModal = function() {
+    document.getElementById('feedbackModal').style.display = 'none';
+  }
+  window.submitFeedback = async function() {
+    const content = document.getElementById('fbContent').value.trim();
+    if (!content) { alert("请填写反馈内容"); return; }
+    const btn = document.querySelector('#feedbackModal .btn-submit');
+    btn.disabled = true; btn.innerText = "提交中...";
+    try {
+      const payload = { content: content };
+      const res = await fetch('/api/feedback/submit', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      });
+      const r = await res.json();
+      if(r.code === 200) {
+        alert("✅ 感谢您的反馈！");
+        closeFeedbackModal();
+      } else {
+        alert("❌ " + r.msg);
+      }
+    } catch(e) {
+      console.error(e);
+      alert("网络错误，提交失败");
+    } finally {
+      btn.disabled = false; btn.innerText = "提交反馈";
+    }
+  }
+
+  // --- 原有编辑逻辑 ---
+  window.openEditModalFromProfileObj = function(post) {
+    if(isAccountBanned) { alert("⛔ 账号已被封禁，无法修改帖子。"); return; }
+    editItemId = post.infoId; editItemType = post.type;
+    formData.imageUrls = []; formData.itemName = post.itemName || '';
+    formData.features = post.features || '';
+    formData.foundTime = post.foundTime ? new Date(post.foundTime).toISOString().slice(0, 16) : '';
+    formData.address = post.locationAddress || '';
+    formData.coordinates = post.locationCoordinates || '';
+    formData.useAi = true;
+    document.getElementById('publishModal').style.display = 'flex';
+    currentStep = 1; renderStep();
+  }
+  function closeEditModal() { document.getElementById('publishModal').style.display = 'none'; editItemId = null; }
+
+  // ... (renderStep, nextStep, prevStep, handleFiles, submitData 保持不变) ...
+  function renderStep() {
+    const content = document.getElementById('modalContent');
+    const title = document.getElementById('stepTitle');
+    const btnNext = document.getElementById('btnNext');
+    const btnPrev = document.getElementById('btnPrev');
+    btnPrev.disabled = (currentStep === 1);
+    const actionName = editItemType === 1 ? '失物' : '招领';
+    btnNext.innerText = (currentStep === 3) ? `确认修改${actionName}` : "下一步";
+    title.innerText = `修改${actionName} (步骤 ${currentStep}/3)`;
+
+    if (currentStep === 1) {
+      content.innerHTML = `<div class="upload-area" onclick="document.getElementById('fileInput').click()"><div style="font-size:30px;color:#2196f3;">📷</div><p>${formData.imageUrls.length > 0 ? '点击替换/添加图片' : '点击上传图片'}</p></div><input type="file" id="fileInput" multiple accept="image/*" style="display:none" onchange="handleFiles(this.files)"><div class="preview-list" id="previewList"></div>`;
+      const list = document.getElementById('previewList'); list.innerHTML = '';
+      formData.imageUrls.forEach(url => { const img = document.createElement('img'); img.src = url; img.className = 'preview-img'; list.appendChild(img); });
+    } else if (currentStep === 2) {
+      const timeLabel = editItemType === 1 ? "丢失时间" : "拾取时间";
+      content.innerHTML = `<div class="form-group"><label class="form-label">物品名称 <span style="color:red">*</span></label><input type="text" class="form-input" id="inpName" value="${formData.itemName}"></div><div class="form-group"><label class="form-label">特征描述 <span style="color:red">*</span></label><textarea class="form-textarea" id="inpFeatures">${formData.features}</textarea></div><div class="form-group"><label class="form-label">${timeLabel}</label><input type="datetime-local" class="form-input" id="inpTime" value="${formData.foundTime}"></div>`;
+    } else {
+      content.innerHTML = `<div class="form-group"><label class="form-label">大致区域</label><input type="text" class="form-input" id="locArea" value="${formData.address}"></div>`;
+    }
+  }
+  function nextStep() {
+    if(isAccountBanned) return;
+    if (currentStep === 1 && formData.imageUrls.length === 0) { alert("请至少上传一张图片"); return; }
+    if (currentStep === 2) {
+      const name = document.getElementById('inpName').value.trim();
+      const features = document.getElementById('inpFeatures').value.trim();
+      if (!name || !features) { alert("名称和描述必填！"); return; }
+      formData.itemName = name; formData.features = features; formData.foundTime = document.getElementById('inpTime').value;
+    }
+    if (currentStep === 3) { formData.address = document.getElementById('locArea').value; submitData(); return; }
+    currentStep++; renderStep();
+  }
+  function prevStep() { if(currentStep>1){currentStep--;renderStep();} }
+  function handleFiles(files) {
+    if(!files) return;
+    const list = document.getElementById('previewList');
+    Array.from(files).forEach(file => {
+      const reader = new FileReader();
+      reader.onload = (e) => { formData.imageUrls.push(e.target.result); const img = document.createElement('img'); img.src = e.target.result; img.className = 'preview-img'; list.appendChild(img); };
+      reader.readAsDataURL(file);
+    });
+  }
+  async function submitData() {
+    if(isAccountBanned) { alert("⛔ 账号已被封禁"); return; }
+    const btn = document.getElementById('btnNext'); btn.disabled = true; btn.innerText = "修改中...";
+    try {
+      const res = await fetch('/api/lostfound/update', {
+        method: 'POST', headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({ itemId: editItemId, type: editItemType, itemName: formData.itemName, features: formData.features, foundTime: formData.foundTime, address: formData.address, coordinates: formData.coordinates, imageUrls: formData.imageUrls })
+      });
+      const result = await res.json();
+      if(result.code === 200) { alert("修改成功!"); closeEditModal(); loadMyPosts(); } else { alert("失败:" + result.msg); }
+    } catch(e) { alert("网络错误"); }
+    btn.disabled = false; btn.innerText = "确认修改";
+  }
+
+  async function doChangePassword() {
+    if(isAccountBanned) { alert("⛔ 账号已被封禁，无法修改密码。"); return; }
+    const oldP = document.getElementById('oldPwd').value;
+    const newP = document.getElementById('newPwd').value;
+    if(!oldP || !newP) return alert('请填写完整');
+    try {
+      const res = await fetch('/api/user/change-password', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({oldPassword:oldP, newPassword:newP})
+      });
+      const r = await res.json();
+      if(r.code===200) { alert('成功，请重新登录'); location.href='/user/login.html'; }
+      else alert(r.msg);
+    } catch(e) { alert('网络错误'); }
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>公告大厅 - 校园失物招领</title>
+  <style>
+    body { margin: 0; font-family: 'Microsoft YaHei', sans-serif; background: #f2f4f7; }
+
+    /* 顶部导航栏 */
+    .navbar { background: white; padding: 15px 0; box-shadow: 0 2px 5px rgba(0,0,0,0.05); position: sticky; top: 0; z-index: 100; }
+    .nav-container { width: 1200px; margin: 0 auto; display: flex; justify-content: space-between; align-items: center; }
+    .nav-logo { font-size: 20px; font-weight: bold; color: #333; text-decoration: none; display: flex; align-items: center; gap: 10px; }
+    .nav-links a { margin-left: 20px; text-decoration: none; color: #666; font-size: 15px; transition: color 0.2s; }
+    .nav-links a:hover, .nav-links a.active { color: #2196f3; font-weight: bold; }
+    .back-home { color: #999; font-size: 14px; text-decoration: none; display: flex; align-items: center; gap: 5px; }
+    .back-home:hover { color: #333; }
+
+    /* 主体内容 */
+    .container { width: 1200px; margin: 30px auto; display: flex; gap: 20px; }
+
+    /* 左侧搜索栏 */
+    .sidebar { width: 250px; flex-shrink: 0; }
+    .search-box { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); position: sticky; top: 80px; }
+    .search-title { font-size: 16px; font-weight: bold; margin-bottom: 15px; color: #333; border-left: 4px solid #f39c12; padding-left: 10px; }
+    .search-input-group { display: flex; gap: 10px; margin-bottom: 15px; }
+    .search-input { flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 4px; outline: none; }
+    .search-input:focus { border-color: #f39c12; }
+    .search-btn { background: #f39c12; color: white; border: none; padding: 0 15px; border-radius: 4px; cursor: pointer; transition: background 0.2s; }
+    .search-btn:hover { background: #e67e22; }
+    .reset-btn { width: 100%; background: #f5f5f5; color: #666; border: none; padding: 10px; border-radius: 4px; cursor: pointer; transition: background 0.2s; }
+    .reset-btn:hover { background: #eee; }
+
+    /* 右侧列表 */
+    .main-list { flex: 1; background: white; border-radius: 8px; padding: 20px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); min-height: 500px; }
+    .list-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 1px solid #eee; }
+    .list-title { font-size: 18px; font-weight: bold; color: #333; margin: 0; }
+    .result-count { font-size: 14px; color: #999; }
+
+    /* 公告卡片样式 */
+    .notice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 20px; }
+    .notice-card {
+      border: 1px solid #eee; border-radius: 8px; overflow: hidden;
+      transition: all 0.3s; background: white; cursor: pointer;
+      display: flex; flex-direction: column;
+    }
+    .notice-card:hover { transform: translateY(-5px); box-shadow: 0 5px 15px rgba(0,0,0,0.1); border-color: #ffe0b2; }
+
+    .card-img-box {
+      height: 160px; background: #f9f9f9; display: flex; align-items: center; justify-content: center; overflow: hidden;
+      position: relative;
+    }
+    .card-img { width: 100%; height: 100%; object-fit: cover; }
+    .card-pin-badge {
+      position: absolute; top: 10px; left: 10px;
+      background: #f39c12; color: white; font-size: 12px; padding: 3px 8px; border-radius: 4px; font-weight: bold;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+    }
+
+    .card-body { padding: 15px; flex: 1; display: flex; flex-direction: column; }
+    .card-title { font-size: 16px; font-weight: bold; color: #333; margin: 0 0 10px 0; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .card-meta { font-size: 12px; color: #999; margin-top: auto; display: flex; justify-content: space-between; align-items: center; }
+    .card-date { display: flex; align-items: center; gap: 5px; }
+    .card-views { display: flex; align-items: center; gap: 5px; }
+
+    .empty-state { text-align: center; padding: 60px 20px; color: #999; }
+    .empty-icon { font-size: 48px; margin-bottom: 15px; display: block; }
+  </style>
+</head>
+<body>
+
+<!-- 顶部导航 -->
+<div class="navbar">
+  <div class="nav-container">
+    <a href="/user/index.html" class="nav-logo">📢 公告大厅</a>
+    <div class="nav-links">
+      <a href="/user/index.html" class="back-home">← 返回首页</a>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <!-- 左侧搜索 -->
+  <div class="sidebar">
+    <div class="search-box">
+      <div class="search-title">🔍 搜索公告</div>
+      <div class="search-input-group">
+        <input type="text" id="searchInput" class="search-input" placeholder="输入标题关键词...">
+        <button class="search-btn" onclick="searchNotices()">搜索</button>
+      </div>
+      <button class="reset-btn" onclick="resetSearch()">重置 / 显示全部</button>
+
+      <div style="margin-top: 20px; font-size: 13px; color: #666; line-height: 1.6;">
+        <p>💡 <strong>提示：</strong></p>
+        <ul style="padding-left: 20px; margin: 5px 0;">
+          <li>支持模糊搜索标题</li>
+          <li>置顶公告始终排在最前</li>
+          <li>点击卡片查看详情</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右侧列表 -->
+  <div class="main-list">
+    <div class="list-header">
+      <h2 class="list-title" id="pageTitle">所有公告</h2>
+      <span class="result-count" id="resultCount">加载中...</span>
+    </div>
+
+    <div id="noticeGrid" class="notice-grid">
+      <div class="empty-state">
+        <span class="empty-icon">⏳</span>
+        <div>正在加载公告数据...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let allNotices = []; // 缓存所有数据
+
+  // 工具函数：转义HTML
+  function escapeHtml(text) {
+    if (!text) return '';
+    return text.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+
+  // 1. 初始化加载
+  window.onload = async function() {
+    await loadAllNotices();
+  };
+
+  // 2. 加载所有公告
+  async function loadAllNotices() {
+    const grid = document.getElementById('noticeGrid');
+    const countLabel = document.getElementById('resultCount');
+
+    try {
+      const res = await fetch('/api/admin/notices/list');
+      const r = await res.json();
+
+      if (r.code === 200) {
+        allNotices = r.data || [];
+        renderNotices(allNotices);
+      } else {
+        grid.innerHTML = '<div class="empty-state"><span class="empty-icon">❌</span><div>加载失败：' + r.msg + '</div></div>';
+        countLabel.innerText = '0 条';
+      }
+    } catch (e) {
+      console.error(e);
+      grid.innerHTML = '<div class="empty-state"><span class="empty-icon">⚠️</span><div>网络错误，请刷新重试</div></div>';
+      countLabel.innerText = '0 条';
+    }
+  }
+
+  // 3. 渲染列表
+  function renderNotices(list) {
+    const grid = document.getElementById('noticeGrid');
+    const countLabel = document.getElementById('resultCount');
+
+    grid.innerHTML = '';
+    countLabel.innerText = `共 ${list.length} 条公告`;
+
+    if (list.length === 0) {
+      grid.innerHTML = `
+        <div class="empty-state" style="grid-column: 1/-1;">
+          <span class="empty-icon">📭</span>
+          <div>暂无相关公告</div>
+          <div style="font-size:13px; margin-top:10px;">试试其他关键词或重置搜索</div>
+        </div>`;
+      return;
+    }
+
+    list.forEach(item => {
+      const isPinned = item.isPinned === 1;
+      const dateStr = item.publishTime ? item.publishTime.split('T')[0] : '未知日期';
+      const imgUrl = item.imageUrl || 'https://via.placeholder.com/400x200?text=No+Image';
+      const viewCount = item.viewCount || 0;
+
+      const card = document.createElement('div');
+      card.className = 'notice-card';
+      card.onclick = () => {
+        window.location.href = `/user/notice-detail.html?id=${item.noticeId}`;
+      };
+
+      card.innerHTML = `
+        <div class="card-img-box">
+          <img src="${imgUrl}" class="card-img" alt="${escapeHtml(item.title)}" onerror="this.src='https://via.placeholder.com/400x200?text=Image+Error'">
+          ${isPinned ? '<span class="card-pin-badge">📌 置顶</span>' : ''}
+        </div>
+        <div class="card-body">
+          <h3 class="card-title">${escapeHtml(item.title)}</h3>
+          <div class="card-meta">
+            <span class="card-date">🕒 ${dateStr}</span>
+            <span class="card-views">👁️ ${viewCount}</span>
+          </div>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+  }
+
+  // 4. 搜索功能
+  function searchNotices() {
+    const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
+    const pageTitle = document.getElementById('pageTitle');
+
+    if (!keyword) {
+      renderNotices(allNotices);
+      pageTitle.innerText = '所有公告';
+      return;
+    }
+
+    const filtered = allNotices.filter(item => {
+      const title = (item.title || '').toLowerCase();
+      const content = (item.content || '').toLowerCase();
+      return title.includes(keyword) || content.includes(keyword);
+    });
+
+    // 排序：置顶的依然在前，剩下的按时间倒序
+    filtered.sort((a, b) => {
+      if (a.isPinned === b.isPinned) {
+        return new Date(b.publishTime) - new Date(a.publishTime);
+      }
+      return b.isPinned - a.isPinned;
+    });
+
+    renderNotices(filtered);
+    pageTitle.innerText = `搜索结果："${keyword}"`;
+  }
+
+  // 5. 重置搜索
+  function resetSearch() {
+    document.getElementById('searchInput').value = '';
+    document.getElementById('pageTitle').innerText = '所有公告';
+    renderNotices(allNotices);
+  }
+
+  // 支持回车搜索
+  document.getElementById('searchInput').addEventListener('keypress', function(e) {
+    if (e.key === 'Enter') searchNotices();
+  });
+</script>
+
+</body>
+</html>

@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>发件箱 - 校园失物招领</title>
+  <style>
+    body { margin: 0; font-family: 'Microsoft YaHei', sans-serif; background: #f2f4f7; display: flex; justify-content: center; }
+    .container { width: 1200px; display: flex; padding-top: 20px; gap: 15px; min-height: 100vh; }
+
+    /* 侧边栏 */
+    .sidebar { width: 200px; background: white; border-radius: 4px; padding: 10px 0; box-shadow: 0 1px 3px rgba(0,0,0,0.1); height: fit-content; }
+    .nav-item { padding: 12px 20px; display: block; color: #333; text-decoration: none; transition: all 0.2s; border-right: 3px solid transparent; }
+    .nav-item:hover { background: #f5f5f5; color: #2196f3; }
+    .nav-item.active { background: #e3f2fd; color: #2196f3; font-weight: bold; border-right-color: #2196f3; }
+
+    /* 主内容区 */
+    .main-content { flex: 1; background: white; border-radius: 4px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .page-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid #eee; padding-bottom: 15px; }
+    .page-title { font-size: 20px; font-weight: bold; color: #333; margin: 0; }
+
+    /* 消息列表 */
+    .msg-list { display: flex; flex-direction: column; gap: 10px; }
+    .msg-item {
+      display: flex; align-items: center; gap: 15px; padding: 15px;
+      border: 1px solid #eee; border-radius: 8px; background: #fff;
+      cursor: pointer; transition: all 0.2s; position: relative;
+    }
+    .msg-item:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+
+    /* 发件箱特有：已读/未读 样式 */
+    .msg-item.read-by-receiver { background: #fff; border-left: 4px solid #4caf50; }
+    .msg-item.unread-by-receiver { background: #fff8e1; border-left: 4px solid #ff9800; }
+
+    /* ⚠️ 封禁用户特殊样式 */
+    .msg-item.banned-user {
+      background: #fff5f5;
+      border-left: 4px solid #ef5350 !important; /* 强制红色左边框 */
+      border-color: #ffcdd2;
+    }
+    .msg-item.banned-user:hover {
+      background: #ffebee;
+      border-color: #ef9a9a;
+    }
+    .msg-item.banned-user .msg-avatar {
+      filter: grayscale(100%);
+      opacity: 0.6;
+    }
+
+    .msg-avatar { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; background: #eee; flex-shrink: 0; border: 2px solid #fff; box-shadow: 0 2px 5px rgba(0,0,0,0.1); transition: filter 0.2s; }
+    .msg-info { flex: 1; min-width: 0; }
+    .msg-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .msg-sender-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .msg-sender { font-weight: bold; color: #333; font-size: 15px; }
+
+    /* ⚠️ 封禁标签样式 */
+    .ban-tag {
+      font-size: 11px;
+      background: #ffebee;
+      color: #c62828;
+      border: 1px solid #ef9a9a;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: bold;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .msg-student-id { font-size: 12px; color: #999; background: #f5f5f5; padding: 2px 6px; border-radius: 4px; }
+    .msg-time { font-size: 12px; color: #999; white-space: nowrap; }
+    .msg-title { font-size: 14px; color: #333; margin: 0 0 4px 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+    .msg-preview { font-size: 13px; color: #666; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* 状态图标 */
+    .status-icon { width: 20px; height: 20px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 16px; }
+    .icon-read { color: #4caf50; }
+    .icon-unread { color: #ff9800; }
+
+    .empty-state { text-align: center; padding: 60px 20px; color: #999; }
+    .empty-icon { font-size: 48px; margin-bottom: 15px; display: block; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="sidebar">
+    <a href="/user/index.html" class="nav-item">🏠 首页</a>
+    <a href="/user/lost-hall.html" class="nav-item">🎒 失物大厅</a>
+    <a href="/user/found-hall.html" class="nav-item">🔍 招领大厅</a>
+    <a href="/user/profile.html" class="nav-item">👤 个人中心</a>
+  </div>
+
+  <div class="main-content">
+    <div class="page-header">
+      <h2 class="page-title">📤 发件箱</h2>
+      <div style="font-size:12px; color:#666;">
+        <span style="color:#4caf50;">●</span> 对方已读 &nbsp;
+        <span style="color:#ff9800;">●</span> 对方未读
+      </div>
+    </div>
+
+    <div id="msgListContainer" class="msg-list">
+      <div class="empty-state">
+        <span class="empty-icon">📭</span>
+        <div>加载中...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let messages = [];
+
+  window.onload = async function() {
+    await loadSentBox();
+  };
+
+  async function loadSentBox() {
+    const container = document.getElementById('msgListContainer');
+    container.innerHTML = '<div style="text-align:center;padding:20px;color:#666;">加载中...</div>';
+
+    try {
+      const res = await fetch('/api/message/sent');
+      const r = await res.json();
+
+      if(r.code === 200 && r.data) {
+        messages = r.data;
+        renderList();
+      } else {
+        showEmpty('暂无发送记录');
+      }
+    } catch(e) {
+      console.error(e);
+      showEmpty('加载失败，请重试');
+    }
+  }
+
+  function renderList() {
+    const container = document.getElementById('msgListContainer');
+    container.innerHTML = '';
+
+    if(messages.length === 0) {
+      showEmpty('🎉 发件箱空空如也，您还没有发送过消息哦~');
+      return;
+    }
+
+    messages.forEach(msg => {
+      const isReadByReceiver = msg.status === 2;
+      const timeStr = msg.sendTime ? new Date(msg.sendTime).toLocaleString('zh-CN', {hour12:false, month:'numeric', day:'numeric', hour:'2-digit', minute:'2-digit'}) : '';
+
+      const avatar = msg.receiverAvatar || 'https://via.placeholder.com/50';
+      const nickname = msg.receiverNickname || '未知用户';
+      const studentId = msg.receiverStudentId || '';
+      const title = msg.title || '无标题';
+      const content = msg.content || '';
+
+      // 核心逻辑：判断接收人状态 (假设 1=正常，其他=封禁)
+      const isBanned = msg.receiverStatus !== null && msg.receiverStatus !== 1;
+
+      const div = document.createElement('div');
+      // 添加 banned-user 类名
+      div.className = `msg-item ${isReadByReceiver ? 'read-by-receiver' : 'unread-by-receiver'} ${isBanned ? 'banned-user' : ''}`;
+      div.onclick = () => location.href = `/user/message-detail.html?id=${msg.messageId}`;
+
+      // 构建接收者名称区域
+      let receiverHtml = `<span class="msg-sender">发给：${escapeHtml(nickname)}</span>`;
+      if (isBanned) {
+        receiverHtml += `<span class="ban-tag">⚠️ 已封禁</span>`;
+      }
+      if (studentId) {
+        receiverHtml += `<span class="msg-student-id">${escapeHtml(studentId)}</span>`;
+      }
+
+      const statusIconHtml = isReadByReceiver
+              ? '<span class="status-icon icon-read" title="对方已读">✅</span>'
+              : '<span class="status-icon icon-unread" title="对方未读">⏳</span>';
+
+      div.innerHTML = `
+        ${statusIconHtml}
+        <img src="${avatar}" class="msg-avatar" alt="${nickname}" onerror="this.src='https://via.placeholder.com/50'">
+        <div class="msg-info">
+          <div class="msg-header">
+            <div class="msg-sender-group">
+              ${receiverHtml}
+            </div>
+            <span class="msg-time">${timeStr}</span>
+          </div>
+          <h4 class="msg-title">${escapeHtml(title)}</h4>
+          <div class="msg-preview">${escapeHtml(content)}</div>
+        </div>
+      `;
+      container.appendChild(div);
+    });
+  }
+
+  function showEmpty(text) {
+    const container = document.getElementById('msgListContainer');
+    container.innerHTML = `
+      <div class="empty-state">
+        <span class="empty-icon">🔍</span>
+        <div>${text}</div>
+      </div>
+    `;
+  }
+
+  function escapeHtml(text) {
+    if (!text) return '';
+    return text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+</script>
+</body>
+</html>

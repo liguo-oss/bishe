@@ -1,0 +1,1199 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>后台管理系统 - 校园失物招领</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Microsoft YaHei', sans-serif; display: flex; height: 100vh; background: #f4f6f9; }
+
+    /* --- 左侧侧边栏 --- */
+    .sidebar {
+      width: 250px;
+      background: #2c3e50;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+      flex-shrink: 0;
+    }
+    .logo {
+      padding: 20px;
+      font-size: 18px;
+      font-weight: bold;
+      text-align: center;
+      border-bottom: 1px solid #34495e;
+      background: #1a252f;
+    }
+    .menu { list-style: none; padding-top: 20px; }
+    .menu-item {
+      padding: 15px 25px;
+      cursor: pointer;
+      transition: background 0.3s;
+      display: flex;
+      align-items: center;
+      font-size: 15px;
+    }
+    .menu-item:hover { background: #34495e; }
+    .menu-item.active { background: #3498db; }
+    .menu-item span { margin-left: 10px; }
+
+    /* --- 右侧内容区 --- */
+    .main-content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* 顶部导航栏 */
+    .header {
+      height: 60px;
+      background: white;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 20px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+      flex-shrink: 0;
+    }
+    .user-info { font-weight: bold; color: #2c3e50; }
+    .logout-btn {
+      background: #e74c3c; color: white; border: none;
+      padding: 8px 15px; border-radius: 4px; cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .logout-btn:hover { opacity: 0.9; }
+
+    /* 内容展示区域 */
+    .content-area {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    /* --- 各个功能模块 --- */
+    .module { display: none; animation: fadeIn 0.3s; height: 100%; }
+    .module.active { display: block; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* --- 表格样式 --- */
+    table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+    th, td { padding: 15px; text-align: left; border-bottom: 1px solid #eee; }
+    th { background: #f8f9fa; color: #666; font-weight: 600; font-size: 14px; }
+    tr:hover { background: #f1f2f6; }
+
+    /* 按钮通用 */
+    .btn { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; color: white; font-size: 12px; transition: opacity 0.2s; }
+    .btn:hover { opacity: 0.8; }
+    .btn-del { background: #e74c3c; }
+    .btn-resolve { background: #27ae60; } /* 绿色：处理完毕 */
+
+    /* --- 用户反馈模块特有样式 --- */
+    .feedback-container {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      height: 100%;
+    }
+
+    .feedback-section {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .section-header {
+      padding: 15px 20px;
+      background: #f8f9fa;
+      border-bottom: 1px solid #eee;
+      font-weight: bold;
+      color: #2c3e50;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .section-badge {
+      background: #3498db;
+      color: white;
+      padding: 2px 8px;
+      border-radius: 10px;
+      font-size: 12px;
+    }
+    .section-badge.done { background: #27ae60; }
+
+    .feedback-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0;
+      max-height: 250px; /* 限制高度，超出滚动 */
+    }
+
+    /* 自定义滚动条 */
+    .feedback-list::-webkit-scrollbar { width: 6px; }
+    .feedback-list::-webkit-scrollbar-track { background: #f1f1f1; }
+    .feedback-list::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+    .feedback-list::-webkit-scrollbar-thumb:hover { background: #aaa; }
+
+    .feedback-card {
+      padding: 15px 20px;
+      border-bottom: 1px solid #f0f0f0;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      transition: background 0.2s;
+    }
+    .feedback-card:last-child { border-bottom: none; }
+    .feedback-card:hover { background: #f9f9f9; }
+
+    .fb-content { flex: 1; margin-right: 15px; }
+    .fb-text { font-size: 14px; color: #333; line-height: 1.5; margin-bottom: 8px; word-break: break-all; }
+    .fb-meta { font-size: 12px; color: #999; display: flex; gap: 15px; }
+    .fb-meta span { display: flex; align-items: center; }
+    .fb-meta strong { color: #555; margin-left: 4px; }
+
+    .fb-actions { display: flex; flex-direction: column; gap: 8px; min-width: 80px; align-items: flex-end; }
+
+    /* 占位符样式 */
+    .placeholder { text-align: center; color: #999; margin-top: 80px; }
+    .placeholder h2 { margin-bottom: 10px; color: #7f8c8d; }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Microsoft YaHei', sans-serif; display: flex; height: 100vh; background: #f4f6f9; }
+    .sidebar { width: 250px; background: #2c3e50; color: white; display: flex; flex-direction: column; box-shadow: 2px 0 5px rgba(0,0,0,0.1); flex-shrink: 0; }
+    .logo { padding: 20px; font-size: 18px; font-weight: bold; text-align: center; border-bottom: 1px solid #34495e; background: #1a252f; }
+    .menu { list-style: none; padding-top: 20px; }
+    .menu-item { padding: 15px 25px; cursor: pointer; transition: background 0.3s; display: flex; align-items: center; font-size: 15px; }
+    .menu-item:hover { background: #34495e; }
+    .menu-item.active { background: #3498db; }
+    .menu-item span { margin-left: 10px; }
+    .main-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+    .header { height: 60px; background: white; display: flex; justify-content: space-between; align-items: center; padding: 0 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); flex-shrink: 0; }
+    .user-info { font-weight: bold; color: #2c3e50; }
+    .logout-btn { background: #e74c3c; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; transition: opacity 0.2s; }
+    .logout-btn:hover { opacity: 0.9; }
+    .content-area { flex: 1; padding: 20px; overflow-y: auto; }
+    .module { display: none; animation: fadeIn 0.3s; height: 100%; }
+    .module.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* 表格样式 */
+    table { width: 100%; border-collapse: collapse; background: white; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 5px rgba(0,0,0,0.05); }
+    th, td { padding: 15px; text-align: left; border-bottom: 1px solid #eee; }
+    th { background: #f8f9fa; color: #666; font-weight: 600; font-size: 14px; }
+    tr:hover { background: #f1f2f6; }
+    .btn { padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; color: white; font-size: 12px; transition: opacity 0.2s; text-decoration: none; display: inline-block; }
+    .btn:hover { opacity: 0.8; }
+    .btn-del { background: #e74c3c; }
+    .btn-ignore { background: #95a5a6; }
+    .btn-view { background: #3498db; }
+
+    /* 反馈模块样式 (复用) */
+    .feedback-container { display: flex; flex-direction: column; gap: 20px; height: 100%; }
+    .feedback-section { background: white; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.05); display: flex; flex-direction: column; overflow: hidden; }
+    .section-header { padding: 15px 20px; background: #f8f9fa; border-bottom: 1px solid #eee; font-weight: bold; color: #2c3e50; display: flex; justify-content: space-between; align-items: center; }
+    .section-badge { background: #3498db; color: white; padding: 2px 8px; border-radius: 10px; font-size: 12px; }
+    .section-badge.done { background: #27ae60; }
+    .feedback-list { flex: 1; overflow-y: auto; padding: 0; max-height: 250px; }
+    .feedback-list::-webkit-scrollbar { width: 6px; }
+    .feedback-list::-webkit-scrollbar-track { background: #f1f1f1; }
+    .feedback-list::-webkit-scrollbar-thumb { background: #ccc; border-radius: 3px; }
+    .feedback-card { padding: 15px 20px; border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between; align-items: flex-start; transition: background 0.2s; }
+    .feedback-card:last-child { border-bottom: none; }
+    .feedback-card:hover { background: #f9f9f9; }
+    .fb-content { flex: 1; margin-right: 15px; }
+    .fb-text { font-size: 14px; color: #333; line-height: 1.5; margin-bottom: 8px; word-break: break-all; }
+    .fb-meta { font-size: 12px; color: #999; display: flex; gap: 15px; flex-wrap: wrap; }
+    .fb-meta span { display: flex; align-items: center; }
+    .fb-meta strong { color: #555; margin-left: 4px; }
+    .fb-actions { display: flex; flex-direction: column; gap: 8px; min-width: 80px; align-items: flex-end; }
+
+    /* 搜索框样式 */
+    .search-bar { margin-bottom: 15px; display: flex; gap: 10px; }
+    .search-input { flex: 1; padding: 10px; border: 1px solid #ddd; border-radius: 4px; outline: none; }
+    .search-btn { padding: 10px 20px; background: #3498db; color: white; border: none; border-radius: 4px; cursor: pointer; }
+
+    .placeholder { text-align: center; color: #999; margin-top: 80px; }
+    .placeholder h2 { margin-bottom: 10px; color: #7f8c8d; }
+
+    /* 帖子卡片特有样式 */
+    .post-card { padding: 15px; border-bottom: 1px solid #eee; display: flex; gap: 15px; align-items: center; }
+    .post-card:hover { background: #f9f9f9; }
+    .post-img { width: 80px; height: 80px; object-fit: cover; border-radius: 4px; background: #eee; flex-shrink: 0; cursor: pointer; }
+    .post-info { flex: 1; min-width: 0; }
+    .post-title { font-weight: bold; font-size: 15px; color: #333; margin-bottom: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .post-meta { font-size: 12px; color: #999; display: flex; gap: 15px; flex-wrap: wrap; }
+    .report-reason { background: #fff3cd; color: #856404; padding: 5px 10px; border-radius: 4px; font-size: 12px; margin-top: 5px; display: inline-block; border: 1px solid #ffeeba; }
+
+    /* 公告卡片特殊样式 */
+    .notice-card {
+      padding: 0;
+      border-bottom: 1px solid #eee;
+      background: white;
+      position: relative;
+      overflow: hidden; /* 关键：隐藏滑出的按钮 */
+      transition: transform 0.3s ease;
+      user-select: none; /* 防止滑动时选中文本 */
+      touch-action: pan-y; /* 允许垂直滚动，水平滑动由JS处理 */
+    }
+
+    /* 置顶背景色 */
+    .notice-card.pinned {
+      background-color: #e8f4fd; /* 浅蓝色背景 */
+      border-left: 4px solid #3498db;
+    }
+
+    /* 卡片内部布局 */
+    .notice-card-inner {
+      display: flex;
+      padding: 15px;
+      gap: 15px;
+      background: inherit;
+      z-index: 2;
+      position: relative;
+    }
+
+    .notice-img {
+      width: 100px;
+      height: 100px;
+      object-fit: cover;
+      border-radius: 6px;
+      background: #f5f5f5;
+      flex-shrink: 0;
+    }
+
+    .notice-info {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .notice-title {
+      font-size: 16px;
+      font-weight: bold;
+      color: #2c3e50;
+      margin: 0 0 5px 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .notice-meta {
+      font-size: 12px;
+      color: #7f8c8d;
+      display: flex;
+      gap: 15px;
+      align-items: center;
+    }
+
+    .notice-badge {
+      background: #e74c3c;
+      color: white;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      display: none; /* 默认隐藏，置顶时显示 */
+    }
+    .notice-card.pinned .notice-badge { display: inline-block; }
+
+    /* 隐藏的滑动操作按钮 (右侧) */
+    .notice-actions-bg {
+      position: absolute;
+      right: 0;
+      top: 0;
+      bottom: 0;
+      width: 80px;
+      background: #3498db;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-weight: bold;
+      z-index: 1;
+    }
+
+    /* 详情页样式 */
+    .detail-header { border-bottom: 1px solid #eee; padding-bottom: 20px; margin-bottom: 20px; }
+    .detail-title { font-size: 24px; font-weight: bold; color: #2c3e50; margin-bottom: 10px; }
+    .detail-meta { color: #7f8c8d; font-size: 14px; display: flex; gap: 15px; }
+    .detail-image { width: 100%; max-height: 400px; object-fit: contain; border-radius: 8px; margin-bottom: 20px; background: #f9f9f9; }
+    .detail-body { font-size: 16px; line-height: 1.8; color: #333; white-space: pre-wrap; }
+
+    /* --- 新增：公告图片上传样式 (复制自编辑资料页) --- */
+    .avatar-upload-box {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 10px;
+      border: 1px dashed #ddd;
+      border-radius: 6px;
+      background: #fafafa;
+      margin-top: 5px;
+    }
+    .notice-avatar-preview {
+      width: 100px;  /* 公告封面稍微大一点 */
+      height: 100px;
+      object-fit: cover;
+      border-radius: 6px; /* 圆角矩形，适合封面 */
+      border: 2px solid #eee;
+      background: #fff;
+    }
+    .upload-btn {
+      background: #e3f2fd;
+      color: #2196f3;
+      border: 1px solid #b3d7ff;
+      padding: 8px 15px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 13px;
+      transition: all 0.2s;
+    }
+    .upload-btn:hover { background: #bbdefb; }
+    #noticeFileInput { display: none; }
+  </style>
+</head>
+<body>
+
+<!-- 左侧侧边栏 -->
+<div class="sidebar">
+  <div class="logo">🛡️ 失物招领后台</div>
+  <ul class="menu">
+    <li class="menu-item active" onclick="switchModule('user-module', this)">👥 <span>用户管理</span></li>
+    <li class="menu-item" onclick="switchModule('feedback-module', this)">📢 <span>用户反馈</span></li>
+    <li class="menu-item" onclick="switchModule('lost-module', this)">🎒 <span>失物信息管理</span></li>
+    <li class="menu-item" onclick="switchModule('found-module', this)">🔍 <span>招领信息管理</span></li>
+    <li class="menu-item" onclick="switchModule('setting-module', this)">⚙️ <span>系统设置</span></li>
+  </ul>
+</div>
+
+<!-- 右侧主体内容 -->
+<div class="main-content">
+  <!-- 顶部导航栏 -->
+  <div class="header">
+    <h3 id="page-title">用户管理列表</h3>
+    <div>
+      <span class="user-info">欢迎，管理员</span>
+      <button class="logout-btn" onclick="logout()">退出登录</button>
+    </div>
+  </div>
+
+  <!-- 内容展示区域 -->
+  <div class="content-area">
+
+    <!-- 1. 用户管理模块 -->
+    <div id="user-module" class="module active">
+      <table>
+        <thead>
+        <tr><th>ID</th><th>学号</th><th>昵称</th><th>状态</th><th>操作</th></tr>
+        </thead>
+        <tbody id="user-list-body">
+        <tr><td colspan="5" style="text-align:center;">加载中...</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 2. 用户反馈模块 -->
+    <div id="feedback-module" class="module">
+      <div class="feedback-container">
+        <div class="feedback-section">
+          <div class="section-header"><span>⏳ 待处理反馈</span><span class="section-badge" id="pending-count">0</span></div>
+          <div class="feedback-list" id="pending-list"></div>
+        </div>
+        <div class="feedback-section">
+          <div class="section-header"><span>✅ 已处理反馈</span><span class="section-badge done" id="resolved-count">0</span></div>
+          <div class="feedback-list" id="resolved-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. 失物信息管理模块 -->
+    <div id="lost-module" class="module">
+      <div class="feedback-container">
+        <div class="feedback-section">
+          <div class="section-header"><span>🚩 受到举报的失物 (待处理)</span><span class="section-badge" id="reported-count">0</span></div>
+          <div class="feedback-list" id="reported-list"><div style="padding:20px;text-align:center;color:#999;">加载中...</div></div>
+        </div>
+        <div class="feedback-section" style="flex: 2;">
+          <div class="section-header"><span>📋 所有失物帖子</span></div>
+          <div style="padding: 15px; border-bottom: 1px solid #eee;">
+            <div class="search-bar">
+              <input type="text" id="lostSearchInput" class="search-input" placeholder="搜索帖子标题...">
+              <button class="search-btn" onclick="searchLostPosts()">🔍 搜索</button>
+            </div>
+          </div>
+          <div class="feedback-list" id="all-lost-list" style="max-height: 400px;"><div style="padding:20px;text-align:center;color:#999;">加载中...</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 4. 招领信息管理模块 -->
+    <div id="found-module" class="module">
+      <div class="feedback-container">
+        <div class="feedback-section">
+          <div class="section-header"><span>🚩 受到举报的招领 (待处理)</span><span class="section-badge" id="reported-found-count">0</span></div>
+          <div class="feedback-list" id="reported-found-list"><div style="padding:20px;text-align:center;color:#999;">加载中...</div></div>
+        </div>
+        <div class="feedback-section" style="flex: 2;">
+          <div class="section-header"><span>📋 所有招领帖子</span></div>
+          <div style="padding: 15px; border-bottom: 1px solid #eee;">
+            <div class="search-bar">
+              <input type="text" id="foundSearchInput" class="search-input" placeholder="搜索招领标题...">
+              <button class="search-btn" onclick="searchFoundPosts()">🔍 搜索</button>
+            </div>
+          </div>
+          <div class="feedback-list" id="all-found-list" style="max-height: 400px;"><div style="padding:20px;text-align:center;color:#999;">加载中...</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. 系统设置/公告管理模块 -->
+    <div id="setting-module" class="module">
+      <div id="notice-list-container">
+        <div class="section-header" style="margin-bottom: 15px; background: transparent; padding-left: 0;">
+          <span style="font-size: 18px; font-weight: bold; color: #2c3e50;">📢 系统公告管理</span>
+          <span style="font-size: 12px; color: #7f8c8d;">💡 提示：向左滑动卡片可置顶/取消置顶</span>
+        </div>
+        <div id="notice-list" class="feedback-list" style="max-height: none; padding-bottom: 80px;">
+          <div style="padding:40px;text-align:center;color:#999;">加载中...</div>
+        </div>
+      </div>
+
+      <!-- 公告详情视图 (默认隐藏) -->
+      <div id="notice-detail-view" style="display: none; background: white; border-radius: 8px; padding: 30px; box-shadow: 0 2px 10px rgba(0,0,0,0.05);">
+        <button onclick="closeNoticeDetail()" style="margin-bottom: 20px; background: #f1f2f6; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 5px;">
+          ← 返回列表
+        </button>
+        <div id="detail-content"></div>
+      </div>
+
+      <!-- 注意：悬浮按钮已移到 body 最外层，这里不再重复 -->
+    </div>
+
+  </div>
+</div>
+
+<!-- ✅ 全局悬浮发布按钮 (移到 body 最外层，确保不被遮挡) -->
+<button id="floatPublishBtn" onclick="openPublishModal()" style="position: fixed; bottom: 30px; right: 30px; width: 60px; height: 60px; background: #3498db; color: white; border: none; border-radius: 50%; font-size: 30px; box-shadow: 0 4px 15px rgba(52, 152, 219, 0.4); cursor: pointer; z-index: 9998; display: flex; align-items: center; justify-content: center; transition: transform 0.2s;">
+  +
+</button>
+
+<!-- ✅ 全局发布公告弹窗 (移到 body 最外层，确保层级最高) -->
+<div class="modal-overlay" id="noticeModal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 9999; justify-content: center; align-items: center;">
+  <div class="modal-box" style="width: 600px; max-height: 85vh; display: flex; flex-direction: column; background: white; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.2);">
+    <div class="modal-header" style="padding: 15px 20px; border-bottom: 1px solid #eee; display: flex; justify-content: space-between; align-items: center;">
+      <h3 class="modal-title" id="noticeModalTitle" style="margin:0; font-size: 18px;">发布新公告</h3>
+      <span style="cursor:pointer;font-size:24px; color:#999;" onclick="closeNoticeModal()">❌</span>
+    </div>
+    <div class="modal-body" style="padding: 25px; overflow-y: auto; flex: 1;">
+      <input type="hidden" id="editNoticeId">
+      <div class="form-group" style="margin-bottom: 20px;">
+        <label class="form-label" style="display: block; margin-bottom: 8px; font-weight: bold;">公告标题</label>
+        <input type="text" id="noticeTitle" class="form-input" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box;" placeholder="请输入标题">
+      </div>
+      <div class="form-group" style="margin-bottom: 20px;">
+        <!-- 替换后的图片上传部分 -->
+        <div class="form-group" style="margin-bottom: 20px;">
+          <label class="form-label" style="display: block; margin-bottom: 8px; font-weight: bold;">封面图片</label>
+          <div class="avatar-upload-box">
+            <!-- 预览图 -->
+            <img src="https://via.placeholder.com/100?text=No+Img" id="noticeAvatarPreview" class="notice-avatar-preview" alt="预览">
+            <div>
+              <button type="button" class="upload-btn" onclick="document.getElementById('noticeFileInput').click()">📷 选择图片</button>
+              <div style="font-size:12px;color:#999;margin-top:5px;">支持 JPG/PNG，建议小于 2MB</div>
+              <!-- 隐藏的文件输入框 -->
+              <input type="file" id="noticeFileInput" accept="image/*" onchange="handleNoticeAvatarSelect(this)">
+            </div>
+          </div>
+          <!-- 隐藏的 input 用于存储最终的 Base64 字符串 -->
+          <input type="hidden" id="noticeImageBase64">
+        </div>
+        <input type="text" id="noticeImage" class="form-input" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box;" placeholder="https://...">
+        <div style="font-size: 12px; color: #999; margin-top: 5px;">输入图片链接，不填则无图</div>
+      </div>
+      <div class="form-group" style="margin-bottom: 20px;">
+        <label class="form-label" style="display: block; margin-bottom: 8px; font-weight: bold;">公告内容</label>
+        <textarea id="noticeContent" class="form-textarea" style="width: 100%; padding: 10px; border: 1px solid #ddd; border-radius: 4px; box-sizing: border-box; min-height: 200px; resize: vertical;" placeholder="请输入详细内容..."></textarea>
+      </div>
+      <div class="checkbox-group" style="display: flex; align-items: center; gap: 8px; background: #f0f7ff; padding: 10px; border-radius: 4px; border: 1px solid #b3d7ff;">
+        <input type="checkbox" id="noticePinned">
+        <label for="noticePinned" style="cursor:pointer; font-weight: normal;">📌 立即置顶此公告</label>
+      </div>
+    </div>
+    <div class="modal-footer" style="padding: 15px 20px; border-top: 1px solid #eee; display: flex; justify-content: flex-end; gap: 10px; background: #fafafa; border-radius: 0 0 8px 8px;">
+      <button class="btn" style="padding: 8px 20px; border-radius: 4px; border: none; cursor: pointer; background: #95a5a6; color: white;" onclick="closeNoticeModal()">取消</button>
+      <button class="btn" style="padding: 8px 20px; border-radius: 4px; border: none; cursor: pointer; background: #3498db; color: white;" onclick="saveNotice()">💾 保存发布</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // --- 核心切换逻辑 ---
+  function switchModule(moduleId, element) {
+    document.querySelectorAll('.module').forEach(mod => mod.classList.remove('active'));
+    document.getElementById(moduleId).classList.add('active');
+    document.querySelectorAll('.menu-item').forEach(item => item.classList.remove('active'));
+    if(element) element.classList.add('active');
+
+    const titles = {
+      'user-module': '用户管理列表',
+      'feedback-module': '用户反馈处理',
+      'lost-module': '失物信息管理',
+      'found-module': '招领信息管理',
+      'setting-module': '系统公告管理'
+    };
+    document.getElementById('page-title').innerText = titles[moduleId];
+
+    if(moduleId === 'user-module') loadUsers();
+    else if(moduleId === 'feedback-module') loadFeedbacks();
+    else if(moduleId === 'lost-module') loadLostManagement();
+    else if(moduleId === 'found-module') loadFoundManagement();
+    else if(moduleId === 'setting-module') loadNotices(); // 加载公告
+  }
+
+  // ================= 用户管理逻辑 =================
+  async function loadUsers() {
+    const tbody = document.getElementById('user-list-body');
+    tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;color:#999;">加载中...</td></tr>';
+    try {
+      const res = await fetch('/api/admin/users');
+      const result = await res.json();
+      tbody.innerHTML = '';
+      if (result.code === 200 && result.data.length > 0) {
+        result.data.forEach(user => {
+          const tr = document.createElement('tr');
+          const currentColor = user.status === 1 ? '#27ae60' : '#e74c3c';
+          const statusSelectHtml = `
+            <select class="status-select" onchange="updateStatus(${user.userId}, this.value)" style="color: ${currentColor}; padding: 6px 10px; border-radius: 4px; border: 1px solid #ddd; font-weight: bold;">
+              <option value="1" ${user.status === 1 ? 'selected' : ''}>✅ 正常</option>
+              <option value="0" ${user.status === 0 ? 'selected' : ''}>🚫 禁用</option>
+            </select>
+          `;
+          // 注意：这里假设后端返回字段是 userId, studentId, phone, nickname, registerTime
+          // 如果字段名不同请调整
+          tr.innerHTML = `
+            <td>${user.userId || user.adminId}</td>
+            <td>${user.studentId || '-'}</td>
+            <td>${user.nickname || user.name || '-'}</td>
+            <td>${statusSelectHtml}</td>
+            <td><button class="btn btn-del" onclick="deleteUser(${user.userId || user.adminId})">删除</button></td>
+          `;
+          tbody.appendChild(tr);
+        });
+      } else {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#999;padding:30px;">暂无用户数据</td></tr>';
+      }
+    } catch (e) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:red;padding:30px;">加载失败</td></tr>';
+    }
+  }
+  async function updateStatus(userId, newStatus) {
+    const statusNum = parseInt(newStatus);
+    if (!confirm(`确定修改状态为 ${statusNum===1?'正常':'禁用'}?`)) { loadUsers(); return; }
+    try {
+      const res = await fetch(`/api/admin/users/${userId}/status`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ status: statusNum }) });
+      const r = await res.json();
+      if(r.code!==200) alert(r.msg);
+      loadUsers();
+    } catch(e) { alert('网络错误'); loadUsers(); }
+  }
+  async function deleteUser(id) {
+    if (!confirm('确定删除？')) return;
+    try {
+      const res = await fetch(`/api/admin/users/${id}`, { method: 'DELETE' });
+      const r = await res.json();
+      if(r.code===200) { alert('删除成功'); loadUsers(); } else alert(r.msg);
+    } catch(e) { alert('网络错误'); }
+  }
+
+  // ================= 用户反馈逻辑 =================
+  async function loadFeedbacks() {
+    const pendingList = document.getElementById('pending-list');
+    const resolvedList = document.getElementById('resolved-list');
+    pendingList.innerHTML = '<div style="padding:20px;text-align:center;color:#999;">加载中...</div>';
+    resolvedList.innerHTML = '<div style="padding:20px;text-align:center;color:#999;">加载中...</div>';
+    try {
+      const [pendingRes, resolvedRes] = await Promise.all([
+        fetch('/api/admin/feedback/list?status=1'),
+        fetch('/api/admin/feedback/list?status=2')
+      ]);
+      const pendingData = await pendingRes.json();
+      const resolvedData = await resolvedRes.json();
+      renderFeedbackList(pendingList, pendingData.data || [], 'pending');
+      renderFeedbackList(resolvedList, resolvedData.data || [], 'resolved');
+      document.getElementById('pending-count').innerText = (pendingData.data || []).length;
+      document.getElementById('resolved-count').innerText = (resolvedData.data || []).length;
+    } catch (e) {
+      pendingList.innerHTML = '<div style="color:red;text-align:center;">加载失败</div>';
+      resolvedList.innerHTML = '<div style="color:red;text-align:center;">加载失败</div>';
+    }
+  }
+  function renderFeedbackList(container, list, type) {
+    container.innerHTML = '';
+    if (!list || list.length === 0) { container.innerHTML = '<div style="padding:20px;text-align:center;color:#999;">暂无数据</div>'; return; }
+    list.forEach(fb => {
+      const card = document.createElement('div');
+      card.className = 'feedback-card';
+      const timeStr = fb.submitTime ? fb.submitTime.replace('T', ' ') : '未知时间';
+      let actionBtn = type === 'pending'
+              ? `<button class="btn btn-resolve" onclick="resolveFeedback(${fb.feedbackId})">✅ 处理完毕</button>`
+              : `<button class="btn btn-del" onclick="deleteFeedback(${fb.feedbackId})">🗑️ 删除</button>`;
+      card.innerHTML = `
+        <div class="fb-content"><div class="fb-text">${escapeHtml(fb.content)}</div><div class="fb-meta"><span>👤 用户ID: <strong>${fb.userId}</strong></span><span>🕒 时间: <strong>${timeStr}</strong></span></div></div>
+        <div class="fb-actions">${actionBtn}</div>`;
+      container.appendChild(card);
+    });
+  }
+  async function resolveFeedback(id) {
+    if(!confirm('确认将此反馈标记为【已处理】？')) return;
+    try {
+      const res = await fetch(`/api/admin/feedback/resolve/${id}`, { method: 'POST' });
+      const r = await res.json();
+      if(r.code === 200) { alert('已标记为处理完毕'); loadFeedbacks(); } else alert('操作失败：' + r.msg);
+    } catch(e) { alert('网络错误'); }
+  }
+  async function deleteFeedback(id) {
+    if(!confirm('⚠️ 确定要彻底删除这条反馈记录吗？')) return;
+    try {
+      const res = await fetch(`/api/admin/feedback/${id}`, { method: 'DELETE' });
+      const r = await res.json();
+      if(r.code === 200) { alert('删除成功'); loadFeedbacks(); } else alert('删除失败：' + r.msg);
+    } catch(e) { alert('网络错误'); }
+  }
+
+  // ================= 失物/招领管理逻辑 (简略，保持原有逻辑) =================
+  async function loadLostManagement() { await loadReportedLost(); await loadAllLost(); }
+  async function loadFoundManagement() { await loadReportedFound(); await loadAllFound(); }
+
+
+  //async function loadReportedLost() {
+  //  const container = document.getElementById('reported-list');
+  //  container.innerHTML = '<div style="padding:20px;text-align:center;color:#999;">加载中...</div>';
+  //  try {
+  //    const res = await fetch('/api/lostfound/admin/reported-lost');
+  //    const r = await res.json();
+  //    container.innerHTML = '';
+  //    const list = r.data || [];
+  //    document.getElementById('reported-count').innerText = list.length;
+  //    if(list.length === 0) { container.innerHTML = '<div style="padding:20px;text-align:center;color:#999;">暂无被举报的帖子</div>'; return; }
+  //    list.forEach(item => {
+  //      const info = item.info;
+  //      const report = item.report;
+  //      const imgUrl = (info.imageUrls && info.imageUrls.length > 0) ? info.imageUrls[0] : '';
+  //      const card = document.createElement('div'); card.className = 'feedback-card'; card.style.display = 'block';
+  //      card.innerHTML = `
+  //        <div style="display:flex; gap:15px; align-items:start;">
+  //          <img src="${imgUrl || 'https://via.placeholder.com/80'}" class="post-img" onclick="window.open('/user/lost-detail.html?id=${info.infoId}', '_blank')">
+  //          <div class="post-info">
+  //            <div class="post-title">${escapeHtml(info.itemName)}</div>
+  //            <div class="post-meta"><span>👤 发布者: ${info.publisherId}</span><span>🕒 时间: ${info.publishTime ? info.publishTime.replace('T',' ') : ''}</span></div>
+  //            <div class="report-reason"><strong>🚩 举报原因:</strong> ${escapeHtml(report.reasonTitle)} - ${escapeHtml(report.reasonContent)}</div>
+  //          </div>
+  //        </div>
+  //        <div class="fb-actions" style="margin-top:15px;">
+  //          <button class="btn btn-del" onclick="handleReportAction(${report.reportId}, 'delete')">🗑️ 删除</button>
+  //          <button class="btn btn-ignore" onclick="handleReportAction(${report.reportId}, 'ignore')">✅ 忽略</button>
+  //        </div>`;
+  //      container.appendChild(card);
+  //    });
+  //  } catch(e) { container.innerHTML = '<div style="color:red;text-align:center;">加载失败</div>'; }
+  //}
+
+  async function loadReportedLost() {
+    const container = document.getElementById('reported-list');
+    container.innerHTML = '<div style="padding:20px;text-align:center;color:#999;">加载中...</div>';
+    try {
+      // 接口返回结构同失物：{ data: [ { info: {...}, report: {...} } ] }
+      const res = await fetch('/api/lostfound/admin/reported-lost');
+      const r = await res.json();
+      container.innerHTML = '';
+      const list = r.data || [];
+      document.getElementById('reported-count').innerText = list.length;
+
+      if(list.length === 0) {
+        container.innerHTML = '<div style="padding:20px;text-align:center;color:#999;">✅ 暂无被举报的失物信息</div>';
+        return;
+      }
+
+      list.forEach(item => {
+        const info = item.info;
+        const report = item.report;
+        const imgUrl = (info.imageUrls && info.imageUrls.length > 0) ? info.imageUrls[0] : 'https://via.placeholder.com/80';
+
+        const card = document.createElement('div');
+        card.className = 'feedback-card';
+        card.style.display = 'block';
+        card.style.borderLeft = '4px solid #e74c3c'; // 红色左边框表示紧急
+
+        // 这里显式展示了 举报人ID (report.reporterId)
+        card.innerHTML = `
+          <div style="display:flex; gap:15px; align-items:start;">
+            <img src="${imgUrl}" class="post-img" style="cursor:pointer;" onclick="window.open('/user/found-detail.html?id=${info.infoId}', '_blank')">
+            <div class="post-info" style="flex:1;">
+              <div class="post-title" style="color:#e74c3c; font-weight:bold;">🚩 ${escapeHtml(info.itemName)}</div>
+              <div class="post-meta" style="margin: 5px 0;">
+                <span>👤 发布者: ${info.publisherId}</span> |
+                <span>🕒 时间: ${info.publishTime ? info.publishTime.replace('T',' ') : ''}</span>
+              </div>
+
+              <!-- 新增：举报详情区域 -->
+        <div style="background:#fef0f0; padding:10px; border-radius:4px; margin-top:8px; font-size:13px;">
+        <div style="color:#c0392b; font-weight:bold; margin-bottom:4px;">
+        🛑 举报人 ID: <span style="font-size:14px;">${report.reporterId || '未知'}</span>
+        </div>
+        <div><strong>原因:</strong> ${escapeHtml(report.reasonTitle || '无')} - ${escapeHtml(report.reasonContent || '无')}</div>
+        <div style="font-size:11px; color:#999; margin-top:4px;">举报时间: ${report.reportTime ? report.reportTime.replace('T',' ') : ''}</div>
+        </div>
+        </div>
+        </div>
+        <div class="fb-actions" style="margin-top:15px; display:flex; gap:10px;">
+        <button class="btn btn-del" onclick="handleFoundReportAction(${report.reportId}, 'delete')">🗑️ 删除帖子</button>
+        <button class="btn" style="background:#95a5a6; color:white;" onclick="handleFoundReportAction(${report.reportId}, 'ignore')">✅ 忽略举报</button>
+        </div>`;
+        container.appendChild(card);
+      });
+    } catch(e) {
+      console.error(e);
+      container.innerHTML = '<div style="color:red;text-align:center;">加载失败</div>';
+    }
+  }
+
+  async function loadAllLost(keyword = '') {
+    const container = document.getElementById('all-lost-list');
+    if(!keyword) container.innerHTML = '<div style="padding:20px;text-align:center;color:#999;">加载中...</div>';
+    try {
+      const url = keyword ? `/api/lostfound/admin/all-lost?keyword=${encodeURIComponent(keyword)}` : '/api/lostfound/admin/all-lost';
+      const res = await fetch(url); const r = await res.json();
+      container.innerHTML = ''; const list = r.data || [];
+      if(list.length === 0) { container.innerHTML = '<div style="padding:20px;text-align:center;color:#999;">暂无数据</div>'; return; }
+      list.forEach(info => {
+        const imgUrl = (info.imageUrls && info.imageUrls.length > 0) ? info.imageUrls[0] : '';
+        const card = document.createElement('div'); card.className = 'post-card';
+        card.innerHTML = `
+          <img src="${imgUrl || 'https://via.placeholder.com/80'}" class="post-img" onclick="window.open('/user/lost-detail.html?id=${info.infoId}', '_blank')">
+          <div class="post-info"><div class="post-title">${escapeHtml(info.itemName)}</div><div class="post-meta"><span>👤 发布者: ${info.publisherId}</span><span>🕒 时间: ${info.publishTime ? info.publishTime.replace('T',' ') : ''}</span></div></div>
+          <div class="fb-actions"><button class="btn btn-del" onclick="adminDeletePost(${info.infoId})">🗑️ 删除</button></div>`;
+        container.appendChild(card);
+      });
+    } catch(e) { container.innerHTML = '<div style="color:red;text-align:center;">加载失败</div>'; }
+  }
+  function searchLostPosts() { loadAllLost(document.getElementById('lostSearchInput').value.trim()); }
+  async function handleReportAction(reportId, action) {
+    if(!confirm(action === 'delete' ? '确定删除？' : '确定忽略？')) return;
+    try {
+      const res = await fetch(`/api/lostfound/admin/handle-report/${reportId}`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ action: action }) });
+      const r = await res.json();
+      if(r.code === 200) { alert(r.msg); loadReportedLost(); if(action==='delete') loadAllLost(); } else alert('失败：'+r.msg);
+    } catch(e) { alert('网络错误'); }
+  }
+  async function adminDeletePost(id) {
+    if(!confirm('确定彻底删除？')) return;
+    try {
+      const res = await fetch(`/api/lostfound/admin/delete-lost/${id}`, { method: 'DELETE' });
+      const r = await res.json();
+      if(r.code === 200) { alert('删除成功'); loadAllLost(); loadReportedLost(); } else alert('失败：'+r.msg);
+    } catch(e) { alert('网络错误'); }
+  }
+  // 招领部分逻辑类似，省略以保持简洁，实际使用时请保留原文件中的 loadReportedFound, loadAllFound 等函数
+  async function loadReportedFound() {
+    const container = document.getElementById('reported-found-list');
+    container.innerHTML = '<div style="padding:20px;text-align:center;color:#999;">加载中...</div>';
+    try {
+      // 接口返回结构同失物：{ data: [ { info: {...}, report: {...} } ] }
+      const res = await fetch('/api/lostfound/admin/reported-found');
+      const r = await res.json();
+      container.innerHTML = '';
+      const list = r.data || [];
+      document.getElementById('reported-found-count').innerText = list.length;
+
+      if(list.length === 0) {
+        container.innerHTML = '<div style="padding:20px;text-align:center;color:#999;">✅ 暂无被举报的招领</div>';
+        return;
+      }
+
+      list.forEach(item => {
+        const info = item.info;
+        const report = item.report;
+        const imgUrl = (info.imageUrls && info.imageUrls.length > 0) ? info.imageUrls[0] : 'https://via.placeholder.com/80';
+
+        const card = document.createElement('div');
+        card.className = 'feedback-card';
+        card.style.display = 'block';
+        card.style.borderLeft = '4px solid #e74c3c'; // 红色左边框表示紧急
+
+        // 这里显式展示了 举报人ID (report.reporterId)
+        card.innerHTML = `
+          <div style="display:flex; gap:15px; align-items:start;">
+            <img src="${imgUrl}" class="post-img" style="cursor:pointer;" onclick="window.open('/user/found-detail.html?id=${info.infoId}', '_blank')">
+            <div class="post-info" style="flex:1;">
+              <div class="post-title" style="color:#e74c3c; font-weight:bold;">🚩 ${escapeHtml(info.itemName)}</div>
+              <div class="post-meta" style="margin: 5px 0;">
+                <span>👤 发布者: ${info.publisherId}</span> |
+                <span>🕒 时间: ${info.publishTime ? info.publishTime.replace('T',' ') : ''}</span>
+              </div>
+
+
+        <div style="background:#fef0f0; padding:10px; border-radius:4px; margin-top:8px; font-size:13px;">
+        <div style="color:#c0392b; font-weight:bold; margin-bottom:4px;">
+        🛑 举报人 ID: <span style="font-size:14px;">${report.reporterId || '未知'}</span>
+        </div>
+        <div><strong>原因:</strong> ${escapeHtml(report.reasonTitle || '无')} - ${escapeHtml(report.reasonContent || '无')}</div>
+        <div style="font-size:11px; color:#999; margin-top:4px;">举报时间: ${report.reportTime ? report.reportTime.replace('T',' ') : ''}</div>
+        </div>
+        </div>
+        </div>
+        <div class="fb-actions" style="margin-top:15px; display:flex; gap:10px;">
+        <button class="btn btn-del" onclick="handleFoundReportAction(${report.reportId}, 'delete')">🗑️ 删除帖子</button>
+        <button class="btn" style="background:#95a5a6; color:white;" onclick="handleFoundReportAction(${report.reportId}, 'ignore')">✅ 忽略举报</button>
+        </div>`;
+        container.appendChild(card);
+      });
+    } catch(e) {
+      console.error(e);
+      container.innerHTML = '<div style="color:red;text-align:center;">加载失败</div>';
+    }
+  }
+
+  async function loadAllFound(keyword='') {
+    const container = document.getElementById('all-found-list');
+    if(!keyword) container.innerHTML = '<div style="padding:20px;text-align:center;color:#999;">加载中...</div>';
+    try {
+      const url = keyword ? `/api/lostfound/admin/all-found?keyword=${encodeURIComponent(keyword)}` : '/api/lostfound/admin/all-found';
+      const res = await fetch(url); const r = await res.json();
+      container.innerHTML = ''; const list = r.data || [];
+      if(list.length === 0) { container.innerHTML = '<div style="padding:20px;text-align:center;color:#999;">暂无</div>'; return; }
+      list.forEach(info => {
+        const imgUrl = (info.imageUrls && info.imageUrls.length > 0) ? info.imageUrls[0] : '';
+        const card = document.createElement('div'); card.className = 'post-card';
+        card.innerHTML = `<img src="${imgUrl||'https://via.placeholder.com/80'}" class="post-img"><div class="post-info"><div class="post-title">${escapeHtml(info.itemName)}</div></div><div class="fb-actions"><button class="btn btn-del" onclick="adminDeleteFoundPost(${info.infoId})">删除</button></div>`;
+        container.appendChild(card);
+      });
+    } catch(e) { container.innerHTML = '<div style="color:red;">失败</div>'; }
+  }
+  function searchFoundPosts() { loadAllFound(document.getElementById('foundSearchInput').value.trim()); }
+  async function handleFoundReportAction(reportId, action) { /* 同 handleReportAction */
+    if(!confirm('确认操作？')) return;
+    try {
+      const res = await fetch(`/api/lostfound/admin/handle-report/${reportId}`, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ action: action }) });
+      const r = await res.json();
+      if(r.code===200) { alert(r.msg); loadReportedFound(); if(action==='delete') loadAllFound(); } else alert(r.msg);
+    } catch(e) { alert('网络错误'); }
+  }
+  async function adminDeleteFoundPost(id) { /* 同 adminDeletePost */
+    if(!confirm('确定删除？')) return;
+    try {
+      const res = await fetch(`/api/lostfound/admin/delete-found/${id}`, { method: 'DELETE' });
+      const r = await res.json();
+      if(r.code===200) { alert('成功'); loadAllFound(); loadReportedFound(); } else alert(r.msg);
+    } catch(e) { alert('网络错误'); }
+  }
+
+  // ================= 【新增】系统公告管理逻辑 =================
+  let noticesData = [];
+  async function loadNotices() {
+    const container = document.getElementById('notice-list');
+    container.innerHTML = '<div style="padding:40px;text-align:center;color:#999;">加载中...</div>';
+    try {
+      const res = await fetch('/api/admin/notices/list');
+      const r = await res.json();
+      if (r.code === 200) {
+        noticesData = r.data || [];
+        renderNoticeList(noticesData);
+      } else {
+        container.innerHTML = '<div style="color:red;text-align:center;">加载失败</div>';
+      }
+    } catch (e) {
+      container.innerHTML = '<div style="color:red;text-align:center;">网络错误</div>';
+    }
+  }
+
+  function renderNoticeList(list) {
+    const container = document.getElementById('notice-list');
+    container.innerHTML = '';
+    if (list.length === 0) {
+      container.innerHTML = '<div style="padding:40px;text-align:center;color:#999;">暂无公告，点击右下角 + 发布</div>';
+      return;
+    }
+    list.forEach(item => {
+      const card = document.createElement('div');
+      card.className = `notice-card ${item.isPinned === 1 ? 'pinned' : ''}`;
+      card.dataset.id = item.noticeId;
+      card.dataset.pinned = item.isPinned;
+      const timeStr = item.publishTime ? item.publishTime.replace('T', ' ') : '';
+      const imgUrl = item.imageUrl || 'https://via.placeholder.com/100x100?text=No+Img';
+      card.innerHTML = `
+        <div class="notice-actions-bg" id="action-bg-${item.noticeId}">${item.isPinned === 1 ? '取消置顶' : '📌 置顶'}</div>
+        <div class="notice-card-inner" id="inner-${item.noticeId}">
+        <img src="${imgUrl}" class="notice-img" onclick="viewNoticeDetail(${item.noticeId})">
+        <div class="notice-info" onclick="viewNoticeDetail(${item.noticeId})" style="cursor: pointer;">
+        <div>
+        <div class="notice-title"><span class="notice-badge">置顶</span>${escapeHtml(item.title)}</div>
+        <div class="notice-meta"><span>👤 ID: ${item.publisherId}</span><span>🕒 ${timeStr}</span><span>👁️ ${item.viewCount||0}</span></div>
+        </div>
+        <div style="display:flex; gap:10px; margin-top:10px;" onclick="event.stopPropagation()">
+        <button class="btn btn-view" onclick="editNotice(${item.noticeId})">✏️ 修改</button>
+        <button class="btn btn-del" onclick="deleteNotice(${item.noticeId})">🗑️ 删除</button>
+        </div>
+        </div>
+        </div>`;
+        container.appendChild(card);
+        initSwipe(card, item.noticeId, item.isPinned);
+        });
+        }
+
+        function initSwipe(element, id, isPinned) {
+        let startX, currentX;
+        let isDragging = false;
+        const inner = element.querySelector(`#inner-${id}`);
+        const maxSlide = 80;
+        element.addEventListener('touchstart', (e) => { startX = e.touches[0].clientX; isDragging = true; inner.style.transition = 'none'; }, {passive: true});
+        element.addEventListener('touchmove', (e) => {
+        if (!isDragging) return;
+        currentX = e.touches[0].clientX;
+        let diff = startX - currentX;
+        if (diff < 0) diff = 0; if (diff > maxSlide) diff = maxSlide;
+        inner.style.transform = `translateX(-${diff}px)`;
+        }, {passive: true});
+        element.addEventListener('touchend', (e) => {
+        if (!isDragging) return; isDragging = false;
+        const diff = startX - currentX;
+        if (diff > maxSlide / 2) {
+        inner.style.transition = 'transform 0.3s'; inner.style.transform = `translateX(-${maxSlide}px)`;
+        togglePinAction(id, isPinned);
+        } else {
+        inner.style.transition = 'transform 0.3s'; inner.style.transform = 'translateX(0)';
+        }
+        });
+                // 鼠标兼容
+        element.addEventListener('mousedown', (e) => { startX = e.clientX; isDragging = true; inner.style.transition = 'none'; });
+        document.addEventListener('mousemove', (e) => {
+        if (!isDragging || !element.contains(e.target)) return;
+        currentX = e.clientX; let diff = startX - currentX;
+        if (diff < 0) diff = 0; if (diff > maxSlide) diff = maxSlide;
+        inner.style.transform = `translateX(-${diff}px)`;
+        });
+        document.addEventListener('mouseup', () => {
+        if (!isDragging) return; isDragging = false;
+        const diff = startX - currentX;
+        if (diff > maxSlide / 2) {
+        inner.style.transition = 'transform 0.3s'; inner.style.transform = `translateX(-${maxSlide}px)`;
+        togglePinAction(id, isPinned);
+        } else { inner.style.transition = 'transform 0.3s'; inner.style.transform = 'translateX(0)'; }
+        });
+        }
+
+        async function togglePinAction(id, currentStatus) {
+        setTimeout(async () => {
+        try {
+        const res = await fetch(`/api/admin/notices/toggle-pin/${id}`, { method: 'POST' });
+        const r = await res.json();
+        if (r.code === 200) loadNotices(); else { alert('操作失败'); loadNotices(); }
+        } catch (e) { alert('网络错误'); loadNotices(); }
+        }, 300);
+        }
+
+        async function viewNoticeDetail(id) {
+        document.getElementById('notice-list-container').style.display = 'none';
+        const detailView = document.getElementById('notice-detail-view');
+        const contentDiv = document.getElementById('detail-content');
+        detailView.style.display = 'block';
+        contentDiv.innerHTML = '<div style="text-align:center;padding:40px;">加载中...</div>';
+        try {
+        const res = await fetch(`/api/admin/notices/${id}`);
+        const r = await res.json();
+        if (r.code === 200) {
+        const item = r.data;
+        const timeStr = item.publishTime ? item.publishTime.replace('T', ' ') : '';
+        const imgHtml = item.imageUrl ? `<img src="${item.imageUrl}" class="detail-image" style="width:100%;max-height:400px;object-fit:contain;border-radius:8px;margin-bottom:20px;">` : '';
+        contentDiv.innerHTML = `
+          <div class="detail-header" style="border-bottom:1px solid #eee;padding-bottom:20px;margin-bottom:20px;">
+            <div class="detail-title" style="font-size:24px;font-weight:bold;color:#2c3e50;margin-bottom:10px;">${escapeHtml(item.title)}</div>
+            <div class="detail-meta" style="color:#7f8c8d;font-size:14px;display:flex;gap:15px;">
+              <span>👤 发布人: ID ${item.publisherId}</span><span>🕒 ${timeStr}</span><span>👁️ 浏览: ${item.viewCount}</span>
+              ${item.isPinned === 1 ? '<span style="color:#e74c3c;font-weight:bold;">📌 置顶</span>' : ''}
+            </div>
+          </div>${imgHtml}<div class="detail-body" style="font-size:16px;line-height:1.8;color:#333;white-space:pre-wrap;">${escapeHtml(item.content).replace(/\n/g,'<br>')}</div>`;
+        } else { contentDiv.innerHTML = '<div style="color:red;text-align:center;">加载失败</div>'; }
+        } catch (e) { contentDiv.innerHTML = '<div style="color:red;text-align:center;">网络错误</div>'; }
+        }
+
+        function closeNoticeDetail() {
+        document.getElementById('notice-list-container').style.display = 'block';
+        document.getElementById('notice-detail-view').style.display = 'none';
+        loadNotices();
+        }
+
+        function openPublishModal() {
+        document.getElementById('noticeModalTitle').innerText = '发布新公告';
+        document.getElementById('editNoticeId').value = '';
+        document.getElementById('noticeTitle').value = '';
+        document.getElementById('noticeImage').value = '';
+        document.getElementById('noticeContent').value = '';
+        document.getElementById('noticePinned').checked = false;
+        document.getElementById('noticeModal').style.display = 'flex';
+        }
+
+        function editNotice(id) {
+        const item = noticesData.find(n => n.noticeId === id);
+        if (!item) return;
+        document.getElementById('noticeModalTitle').innerText = '修改公告';
+        document.getElementById('editNoticeId').value = item.noticeId;
+        document.getElementById('noticeTitle').value = item.title;
+        document.getElementById('noticeImage').value = item.imageUrl || '';
+        document.getElementById('noticeContent').value = item.content;
+        document.getElementById('noticePinned').checked = (item.isPinned === 1);
+        document.getElementById('noticeModal').style.display = 'flex';
+        }
+
+        function closeNoticeModal() {
+        document.getElementById('noticeModal').style.display = 'none';
+        }
+
+        async function saveNotice() {
+        const id = document.getElementById('editNoticeId').value;
+        const title = document.getElementById('noticeTitle').value.trim();
+        const content = document.getElementById('noticeContent').value.trim();
+
+                // 从隐藏域获取图片数据 (可能是Base64，也可能是旧URL)
+        const imageUrl = document.getElementById('noticeImageBase64').value;
+
+        const isPinned = document.getElementById('noticePinned').checked ? 1 : 0;
+
+        if (!title || !content) {
+        alert('标题和内容不能为空');
+        return;
+        }
+
+        const payload = {
+        title,
+        content,
+        imageUrl, // 发送 Base64 或 URL
+        isPinned
+        };
+        if (id) payload.noticeId = parseInt(id);
+
+        try {
+        const url = id ? '/api/admin/notices/update' : '/api/admin/notices/publish';
+        const method = id ? 'PUT' : 'POST';
+
+        const res = await fetch(url, {
+        method: method,
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+        });
+        const r = await res.json();
+
+        if (r.code === 200) {
+        alert(id ? '修改成功' : '发布成功');
+        closeNoticeModal();
+        loadNotices();
+        } else {
+        alert('操作失败：' + r.msg);
+        }
+        } catch (e) {
+        alert('网络错误');
+        }
+        }
+
+        async function deleteNotice(id) {
+        if (!confirm('确定删除此公告吗？不可恢复！')) return;
+        try {
+        const res = await fetch(`/api/admin/notices/${id}`, { method: 'DELETE' });
+        const r = await res.json();
+        if (r.code === 200) { alert('删除成功'); loadNotices(); } else { alert('删除失败：' + r.msg); }
+        } catch (e) { alert('网络错误'); }
+        }
+
+        function escapeHtml(text) {
+        if(!text) return '';
+        return text.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+        }
+
+        function logout() {
+        if(confirm('确定要退出后台管理系统吗？')) window.location.href = '/admin/login.html';
+        }
+
+        // --- 新增：处理公告图片选择 ---
+        let currentNoticeImageBase64 = ''; // 暂存当前图片数据
+
+        function handleNoticeAvatarSelect(input) {
+        if (input.files && input.files[0]) {
+        const file = input.files[0];
+
+                // 限制大小 2MB
+        if (file.size > 2 * 1024 * 1024) {
+        alert("图片太大啦，请选择小于 2MB 的图片");
+        input.value = '';
+        return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+        const base64String = e.target.result;
+                // 更新预览
+        document.getElementById('noticeAvatarPreview').src = base64String;
+                // 更新暂存变量和隐藏域
+        currentNoticeImageBase64 = base64String;
+        document.getElementById('noticeImageBase64').value = base64String;
+        };
+        reader.onerror = function() {
+        alert("图片读取失败");
+        };
+        reader.readAsDataURL(file);
+        }
+        }
+
+        // 修改打开弹窗函数，重置图片状态
+        function openPublishModal() {
+        document.getElementById('noticeModalTitle').innerText = '发布新公告';
+        document.getElementById('editNoticeId').value = '';
+        document.getElementById('noticeTitle').value = '';
+        document.getElementById('noticeContent').value = '';
+        document.getElementById('noticePinned').checked = false;
+
+                // 重置图片为默认占位图
+        currentNoticeImageBase64 = '';
+        document.getElementById('noticeImageBase64').value = '';
+        document.getElementById('noticeAvatarPreview').src = 'https://via.placeholder.com/100?text=No+Img';
+        document.getElementById('noticeFileInput').value = ''; // 清空文件选择
+
+        document.getElementById('noticeModal').style.display = 'flex';
+        }
+
+        // 修改编辑函数，加载旧图片
+        function editNotice(id) {
+        const item = noticesData.find(n => n.noticeId === id);
+        if (!item) return;
+
+        document.getElementById('noticeModalTitle').innerText = '修改公告';
+        document.getElementById('editNoticeId').value = item.noticeId;
+        document.getElementById('noticeTitle').value = item.title;
+        document.getElementById('noticeContent').value = item.content;
+        document.getElementById('noticePinned').checked = (item.isPinned === 1);
+
+                // 加载旧图片
+        const oldImg = item.imageUrl || 'https://via.placeholder.com/100?text=No+Img';
+        document.getElementById('noticeAvatarPreview').src = oldImg;
+        currentNoticeImageBase64 = oldImg;
+        document.getElementById('noticeImageBase64').value = oldImg;
+        document.getElementById('noticeFileInput').value = '';
+
+        document.getElementById('noticeModal').style.display = 'flex';
+        }
+
+        window.onload = function() {
+        const firstMenu = document.querySelector('.menu-item');
+        switchModule('user-module', firstMenu);
+        };
+</script>
+
+</body>
+</html>

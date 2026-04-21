@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>公告详情 - 校园失物招领</title>
+  <style>
+    body { margin: 0; font-family: 'Microsoft YaHei', sans-serif; background: #f2f4f7; display: flex; justify-content: center; min-height: 100vh; }
+    .container { width: 800px; background: white; margin-top: 30px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); padding: 40px; position: relative; }
+
+    .back-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      color: #666; text-decoration: none; font-size: 14px;
+      margin-bottom: 20px; padding: 5px 10px; border-radius: 4px;
+      transition: background 0.2s;
+    }
+    .back-btn:hover { background: #f5f5f5; color: #333; }
+
+    .notice-header { border-bottom: 1px solid #eee; padding-bottom: 20px; margin-bottom: 25px; }
+    .notice-title { font-size: 24px; font-weight: bold; color: #333; margin: 0 0 15px 0; line-height: 1.4; }
+    .notice-meta { font-size: 13px; color: #999; display: flex; gap: 15px; align-items: center; }
+    .badge-pinned { background: #f39c12; color: white; padding: 2px 6px; border-radius: 3px; font-size: 12px; }
+
+    .notice-image {
+      width: 100%; max-height: 400px; object-fit: contain;
+      border-radius: 6px; margin-bottom: 25px; background: #f9f9f9;
+      display: none; /* 默认隐藏，有图再显示 */
+    }
+
+    .notice-body {
+      font-size: 16px; line-height: 1.8; color: #444;
+      white-space: pre-wrap; /* 保留换行 */
+    }
+
+    .loading { text-align: center; padding: 50px; color: #999; }
+    .error { text-align: center; padding: 50px; color: #e74c3c; }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <a href="/user/index.html" class="back-btn">← 返回首页</a>
+
+  <div id="content-area">
+    <div class="loading">加载中...</div>
+  </div>
+</div>
+
+<script>
+  function escapeHtml(text) {
+    if(!text) return '';
+    return text.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+  }
+
+  async function loadNoticeDetail() {
+    const params = new URLSearchParams(window.location.search);
+    const id = params.get('id');
+    const container = document.getElementById('content-area');
+
+    if (!id) {
+      container.innerHTML = '<div class="error">❌ 未找到公告ID</div>';
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/admin/notices/${id}`);
+      const r = await res.json();
+
+      if (r.code === 200) {
+        const item = r.data;
+        const dateStr = item.publishTime ? item.publishTime.replace('T', ' ') : '未知时间';
+        const imgHtml = item.imageUrl
+                ? `<img src="${item.imageUrl}" class="notice-image" style="display:block;" alt="公告图片">`
+                : '';
+        const pinHtml = item.isPinned === 1 ? '<span class="badge-pinned">📌 置顶</span>' : '';
+
+        container.innerHTML = `
+          <div class="notice-header">
+            <h1 class="notice-title">${pinHtml} ${escapeHtml(item.title)}</h1>
+            <div class="notice-meta">
+              <span>🕒 发布时间：${dateStr}</span>
+              <span>👁️ 浏览量：${item.viewCount || 0}</span>
+              <span>👤 发布人：管理员ID ${item.publisherId}</span>
+            </div>
+          </div>
+          ${imgHtml}
+          <div class="notice-body">${escapeHtml(item.content)}</div>
+        `;
+        document.title = `${item.title} - 公告详情`;
+      } else {
+        container.innerHTML = `<div class="error">❌ ${r.msg || '公告不存在或已删除'}</div>`;
+      }
+    } catch (e) {
+      console.error(e);
+      container.innerHTML = '<div class="error">❌ 网络错误，请稍后重试</div>';
+    }
+  }
+
+  window.onload = loadNoticeDetail;
+</script>
+
+</body>
+</html>
